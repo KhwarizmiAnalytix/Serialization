@@ -85,14 +85,15 @@ void load_native_value(T& value, Read&& read)
     template <>                                                   \
     struct native_serializable<Type> : std::true_type             \
     {                                                             \
+        using value_type = Type; \
         using wire_type = WireType;                               \
-        static wire_type to_wire(const Type& value)               \
+        static wire_type to_wire(const value_type& value)               \
         {                                                         \
             return static_cast<WireType>(value);                  \
         }                                                         \
-        static void from_wire(Type& value, const wire_type& wire) \
+        static void from_wire(value_type& value, const wire_type& wire) \
         {                                                         \
-            value = Type(wire);                                   \
+            value = value_type(wire);                                   \
         }                                                         \
     };                                                            \
     }
@@ -108,14 +109,15 @@ void load_native_value(T& value, Read&& read)
     template <>                                                     \
     struct native_serializable<Type> : std::true_type               \
     {                                                               \
+        using value_type = Type; \
         using wire_type = std::string;                              \
-        static std::string to_wire(const Type& value)               \
+        static std::string to_wire(const value_type& value)               \
         {                                                           \
             return value.to_string();                               \
         }                                                           \
-        static void from_wire(Type& value, const std::string& wire) \
+        static void from_wire(value_type& value, const std::string& wire) \
         {                                                           \
-            value = Type(wire);                                     \
+            value = value_type(wire);                                     \
         }                                                           \
     };                                                              \
     }

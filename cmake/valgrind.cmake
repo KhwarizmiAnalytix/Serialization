@@ -21,13 +21,13 @@ cmake_host_system_information(RESULT PLATFORM_ARCH QUERY OS_PLATFORM)
 message(STATUS "Platform architecture: ${PLATFORM_ARCH}")
 
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "arm64")
-  message(WARNING "Valgrind does not support Apple Silicon (ARM64) architecture")
-  message(WARNING "Consider using sanitizers instead:")
-  message(WARNING "  AddressSanitizer: -DSERIALIZATION_ENABLE_SANITIZER=ON")
-  message(WARNING "  LeakSanitizer:    -DSERIALIZATION_SANITIZER_TYPE=leak")
-  message(
-    WARNING "Continuing with Valgrind configuration (will fail if Valgrind is not installed)..."
-  )
+    message(WARNING "Valgrind does not support Apple Silicon (ARM64) architecture")
+    message(WARNING "Consider using sanitizers instead:")
+    message(WARNING "  AddressSanitizer: -DSERIALIZATION_ENABLE_SANITIZER=ON")
+    message(WARNING "  LeakSanitizer:    -DSERIALIZATION_SANITIZER_TYPE=leak")
+    message(
+        WARNING "Continuing with Valgrind configuration (will fail if Valgrind is not installed)..."
+    )
 endif()
 
 # =============================================================================
@@ -37,14 +37,17 @@ endif()
 find_program(CMAKE_MEMORYCHECK_COMMAND valgrind)
 
 if(NOT CMAKE_MEMORYCHECK_COMMAND)
-  message(FATAL_ERROR "Valgrind not found! Please install Valgrind or set SERIALIZATION_ENABLE_VALGRIND=OFF")
+    message(
+        FATAL_ERROR
+            "Valgrind not found! Please install Valgrind or set SERIALIZATION_ENABLE_VALGRIND=OFF"
+    )
 endif()
 
 message(STATUS "Found Valgrind: ${CMAKE_MEMORYCHECK_COMMAND}")
 
 execute_process(
-  COMMAND ${CMAKE_MEMORYCHECK_COMMAND} --version OUTPUT_VARIABLE VALGRIND_VERSION_OUTPUT
-  OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND ${CMAKE_MEMORYCHECK_COMMAND} --version OUTPUT_VARIABLE VALGRIND_VERSION_OUTPUT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 message(STATUS "Valgrind version: ${VALGRIND_VERSION_OUTPUT}")
 
@@ -96,17 +99,17 @@ set(CTEST_MEMORYCHECK_SUPPRESSIONS_FILE
 )
 
 if(EXISTS "${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}")
-  message(STATUS "Using Valgrind suppression file: ${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}")
-  list(APPEND CMAKE_MEMORYCHECK_COMMAND_OPTIONS
-       "--suppressions=${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}"
-  )
-  set(CTEST_MEMORYCHECK_COMMAND_OPTIONS
-      "${CTEST_MEMORYCHECK_COMMAND_OPTIONS} --suppressions=${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}"
-      CACHE STRING "CTest memcheck command options" FORCE
-  )
+    message(STATUS "Using Valgrind suppression file: ${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}")
+    list(APPEND CMAKE_MEMORYCHECK_COMMAND_OPTIONS
+         "--suppressions=${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}"
+    )
+    set(CTEST_MEMORYCHECK_COMMAND_OPTIONS
+        "${CTEST_MEMORYCHECK_COMMAND_OPTIONS} --suppressions=${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}"
+        CACHE STRING "CTest memcheck command options" FORCE
+    )
 else()
-  message(WARNING "Valgrind suppression file not found: ${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}")
-  message(WARNING "Consider creating a suppression file to filter known false positives")
+    message(WARNING "Valgrind suppression file not found: ${CTEST_MEMORYCHECK_SUPPRESSIONS_FILE}")
+    message(WARNING "Consider creating a suppression file to filter known false positives")
 endif()
 
 # =============================================================================
@@ -114,7 +117,7 @@ endif()
 
 set(memcheck_command "${CMAKE_MEMORYCHECK_COMMAND}")
 foreach(opt ${CMAKE_MEMORYCHECK_COMMAND_OPTIONS})
-  list(APPEND memcheck_command ${opt})
+    list(APPEND memcheck_command ${opt})
 endforeach()
 
 message(STATUS "Valgrind command: ${memcheck_command}")
@@ -129,20 +132,20 @@ message(STATUS "Use 'ctest -T memcheck' to run tests with Valgrind")
 # PROJECT_VALGRIND_TIMEOUT_MULTIPLIER.
 
 function(xsigma_apply_valgrind_timeouts)
-  get_property(all_tests DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY TESTS)
+    get_property(all_tests DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY TESTS)
 
-  foreach(test_name ${all_tests})
-    get_test_property(${test_name} TIMEOUT current_timeout)
+    foreach(test_name ${all_tests})
+        get_test_property(${test_name} TIMEOUT current_timeout)
 
-    if(current_timeout)
-      math(EXPR new_timeout "${current_timeout} * ${PROJECT_VALGRIND_TIMEOUT_MULTIPLIER}")
-      set_tests_properties(${test_name} PROPERTIES TIMEOUT ${new_timeout})
-      message(STATUS "  ${test_name}: timeout ${current_timeout}s -> ${new_timeout}s")
-    else()
-      set_tests_properties(${test_name} PROPERTIES TIMEOUT ${CTEST_TEST_TIMEOUT})
-      message(STATUS "  ${test_name}: timeout not set, using global ${CTEST_TEST_TIMEOUT}s")
-    endif()
-  endforeach()
+        if(current_timeout)
+            math(EXPR new_timeout "${current_timeout} * ${PROJECT_VALGRIND_TIMEOUT_MULTIPLIER}")
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT ${new_timeout})
+            message(STATUS "  ${test_name}: timeout ${current_timeout}s -> ${new_timeout}s")
+        else()
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT ${CTEST_TEST_TIMEOUT})
+            message(STATUS "  ${test_name}: timeout not set, using global ${CTEST_TEST_TIMEOUT}s")
+        endif()
+    endforeach()
 
-  message(STATUS "Applied Valgrind timeout multiplier to registered tests")
+    message(STATUS "Applied Valgrind timeout multiplier to registered tests")
 endfunction()

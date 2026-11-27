@@ -38,7 +38,7 @@ template <class F>
 struct on_exit
 {
     F f;
-    ~on_exit() { f(); }
+    ~on_exit() noexcept { f(); }
 };
 template <class F>
 on_exit(F) -> on_exit<F>;
@@ -77,8 +77,10 @@ public:
     void bind(const polymorphic_registry<A, Metadata, Base>& registry)
     {
         if (!registry.frozen())
+        {
             throw serialization_error(
                 error_code::invalid_registry, "Freeze the registry before binding");
+        }
         registries_[std::type_index(typeid(Base))] = &registry;
     }
 
@@ -94,15 +96,23 @@ public:
     void check_count(std::size_t count) const
     {
         if (count > options_.max_elements)
+        {
             throw serialization_error(error_code::size_mismatch, "Sequence exceeds element limit");
+        }
     }
 
     template <class F>
-    decltype(auto) at(std::string component, F&& f)
+    decltype(auto) at(const std::string& component, F&& f)
     {
         const auto old_size = path_.size();
         path_ += component;
-        core_detail::on_exit restore{[&] { path_.resize(old_size); }};
+        core_detail::on_exit restore{[&]() noexcept
+                                     {
+                                         while (path_.size() > old_size)
+                                         {
+                                             path_.pop_back();
+                                         }
+                                     }};
         try
         {
             return std::forward<F>(f)();
@@ -110,7 +120,9 @@ public:
         catch (const serialization_error& e)
         {
             if (e.path().empty())
+            {
                 throw serialization_error(e.code(), e.message(), path_);
+            }
             throw;
         }
     }
@@ -119,8 +131,10 @@ public:
     void with_pointer(const void* address, F&& f)
     {
         if (!active_.insert(address).second)
+        {
             throw serialization_error(error_code::cycle, "Cyclic object reference");
-        core_detail::on_exit restore{[&] { active_.erase(address); }};
+        }
+        core_detail::on_exit restore{[&]() noexcept { active_.erase(address); }};
         std::forward<F>(f)();
     }
 
@@ -165,10 +179,12 @@ private:
            [&]
            {
                if (depth_ >= options_.max_depth)
+               {
                    throw serialization_error(
                        error_code::depth_limit, "Maximum serialization depth exceeded");
+               }
                ++depth_;
-               core_detail::on_exit restore{[&] { --depth_; }};
+               core_detail::on_exit restore{[&]() noexcept { --depth_; }};
                std::forward<F>(f)();
            });
     }
@@ -230,10 +246,14 @@ private:
             [&](A& object, const object_header& actual)
             {
                 if (actual.version != expected.version)
+                {
                     throw serialization_error(
                         error_code::unsupported_version, "Record version mismatch");
+                }
                 if (!expected.type_id.empty() && actual.type_id != expected.type_id)
+                {
                     throw serialization_error(error_code::unknown_type, "Record type mismatch");
+                }
                 std::size_t position = 0;
                 std::apply(
                     [&](const auto&... fields)
@@ -251,9 +271,11 @@ private:
                                            key,
                                            [&](A& child) { load(child, value.*f.member()); });
                                        if (presence == field_presence::missing)
+                                       {
                                            throw serialization_error(
                                                error_code::missing_field,
                                                "Required field is missing");
+                                       }
                                    });
                             }
                         };
@@ -282,25 +304,39 @@ private:
             save(a, detail::native_to_wire(value));
         }
         else if constexpr (HasMetadata<Metadata, V>)
+        {
             save_record(a, value);
+        }
         else if constexpr (std::is_enum_v<V>)
+        {
             save(a, static_cast<std::underlying_type_t<V>>(value));
+        }
         else if constexpr (std::is_arithmetic_v<V> || std::is_same_v<V, std::string>)
         {
             if constexpr (std::is_same_v<V, std::string>)
+            {
                 if (value.size() > options_.max_string_bytes)
+                {
                     throw serialization_error(
                         error_code::size_mismatch, "String exceeds byte limit");
+                }
+            }
             static_assert(ScalarOutput<A, V>, "Archive does not support this scalar output type");
             archive_traits<A>::write_scalar(a, value);
         }
         else if constexpr (std::is_convertible_v<const T&, std::string_view>)
+        {
             save(a, std::string(std::string_view(value)));
+        }
         else if constexpr (codec)
+        {
             type_codec<V>::save(a, value, *this);
+        }
         else
+        {
             static_assert(
                 core_detail::unsupported<T>, "No serialization metadata or type_codec for type");
+        }
     }
 
     template <class T>
@@ -319,7 +355,9 @@ private:
             detail::load_native_value(value, [&](auto& temporary) { load(a, temporary); });
         }
         else if constexpr (HasMetadata<Metadata, V>)
+        {
             load_record(a, value);
+        }
         else if constexpr (std::is_enum_v<V>)
         {
             std::underlying_type_t<V> temporary{};
@@ -331,15 +369,23 @@ private:
             static_assert(ScalarInput<A, V>, "Archive does not support this scalar input type");
             archive_traits<A>::read_scalar(a, value);
             if constexpr (std::is_same_v<V, std::string>)
+            {
                 if (value.size() > options_.max_string_bytes)
+                {
                     throw serialization_error(
                         error_code::size_mismatch, "String exceeds byte limit");
+                }
+            }
         }
         else if constexpr (codec)
+        {
             type_codec<V>::load(a, value, *this);
+        }
         else
+        {
             static_assert(
                 core_detail::unsupported<T>, "No deserialization metadata or type_codec for type");
+        }
     }
 
     operation_options                                options_;
@@ -408,23 +454,31 @@ public:
             std::derived_from<Derived, Base> && std::has_virtual_destructor_v<Base>,
             "Polymorphic registration requires public inheritance and a virtual base destructor");
         if (frozen_)
+        {
             throw serialization_error(error_code::invalid_registry, "Registry is frozen");
+        }
         const auto type = std::type_index(typeid(Derived));
         if (id.empty() || by_id_.contains(id) || by_type_.contains(type))
+        {
             throw serialization_error(
                 error_code::duplicate_type, "Empty or duplicate polymorphic type ID/type");
+        }
         entry e;
         e.id = id;
         if constexpr (OutputArchive<A>)
+        {
             e.save = [](A& a, const Base& value, context<A, Metadata>& ctx)
             { ctx.save(a, dynamic_cast<const Derived&>(value)); };
+        }
         if constexpr (InputArchive<A>)
+        {
             e.load = [](A& a, context<A, Metadata>& ctx) -> std::unique_ptr<Base>
             {
                 auto value = access::serializer::make_ptr<Derived>();
                 ctx.load(a, *value);
                 return value;
             };
+        }
         by_id_.emplace(id, std::move(e));
         by_type_.emplace(type, std::move(id));
     }

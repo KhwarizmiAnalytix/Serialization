@@ -36,7 +36,9 @@ def main():
     contents = env_utils_hpp.read_text(encoding="utf-8")
     if "#include <cstdint>" not in contents:
         env_utils_hpp.write_text(
-            contents.replace("#include <string>", "#include <cstdint>\n#include <string>", 1),
+            contents.replace(
+                "#include <string>", "#include <cstdint>\n#include <string>", 1
+            ),
             encoding="utf-8",
         )
     subprocess.run(

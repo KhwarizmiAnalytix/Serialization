@@ -63,47 +63,42 @@ set_target_properties(
 )
 list(APPEND _serialization_targets Serialization)
 
+add_library(SerializationJson INTERFACE)
+add_library(Serialization::Json ALIAS SerializationJson)
+set_target_properties(SerializationJson PROPERTIES EXPORT_NAME Json)
+target_link_libraries(SerializationJson INTERFACE SerializationCore)
+target_include_directories(
+    SerializationJson
+    INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/nlohmann_json/include>
+)
+list(APPEND _serialization_targets SerializationJson)
+install(DIRECTORY ThirdParty/nlohmann_json/include/nlohmann DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES include/adapters/json.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters)
 
-    add_library(SerializationJson INTERFACE)
-    add_library(Serialization::Json ALIAS SerializationJson)
-    set_target_properties(SerializationJson PROPERTIES EXPORT_NAME Json)
-    target_link_libraries(SerializationJson INTERFACE SerializationCore)
-    target_include_directories(
-        SerializationJson
-        INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/nlohmann_json/include>
-    )
-    list(APPEND _serialization_targets SerializationJson)
-    install(DIRECTORY ThirdParty/nlohmann_json/include/nlohmann
-            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-    )
-    install(FILES include/adapters/json.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters)
+add_library(SerializationPugiXml STATIC ThirdParty/pugixml/pugixml.cpp)
+set_target_properties(
+    SerializationPugiXml PROPERTIES POSITION_INDEPENDENT_CODE ON EXPORT_NAME PugiXml
+)
+target_include_directories(
+    SerializationPugiXml PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/pugixml>
+                                $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+add_library(SerializationXml INTERFACE)
+add_library(Serialization::Xml ALIAS SerializationXml)
+set_target_properties(SerializationXml PROPERTIES EXPORT_NAME Xml)
+target_link_libraries(SerializationXml INTERFACE SerializationCore SerializationPugiXml)
+list(APPEND _serialization_targets SerializationXml SerializationPugiXml)
+install(FILES ThirdParty/pugixml/pugixml.hpp ThirdParty/pugixml/pugiconfig.hpp
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+install(FILES include/adapters/xml.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters)
 
-    add_library(SerializationPugiXml STATIC ThirdParty/pugixml/pugixml.cpp)
-    set_target_properties(
-        SerializationPugiXml PROPERTIES POSITION_INDEPENDENT_CODE ON EXPORT_NAME PugiXml
-    )
-    target_include_directories(
-        SerializationPugiXml
-        PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/pugixml>
-               $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-    )
-    add_library(SerializationXml INTERFACE)
-    add_library(Serialization::Xml ALIAS SerializationXml)
-    set_target_properties(SerializationXml PROPERTIES EXPORT_NAME Xml)
-    target_link_libraries(SerializationXml INTERFACE SerializationCore SerializationPugiXml)
-    list(APPEND _serialization_targets SerializationXml SerializationPugiXml)
-    install(FILES ThirdParty/pugixml/pugixml.hpp ThirdParty/pugixml/pugiconfig.hpp
-            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-    )
-    install(FILES include/adapters/xml.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters)
-
-    add_library(SerializationBinary INTERFACE)
-    add_library(Serialization::Binary ALIAS SerializationBinary)
-    set_target_properties(SerializationBinary PROPERTIES EXPORT_NAME Binary)
-    target_link_libraries(SerializationBinary INTERFACE SerializationCore)
-    list(APPEND _serialization_targets SerializationBinary)
-    install(FILES include/adapters/binary.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters)
-
+add_library(SerializationBinary INTERFACE)
+add_library(Serialization::Binary ALIAS SerializationBinary)
+set_target_properties(SerializationBinary PROPERTIES EXPORT_NAME Binary)
+target_link_libraries(SerializationBinary INTERFACE SerializationCore)
+list(APPEND _serialization_targets SerializationBinary)
+install(FILES include/adapters/binary.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters)
 
 install(
     DIRECTORY include/

@@ -20,19 +20,25 @@ public:
     explicit binary_writer(std::vector<std::byte>& bytes) : bytes_(&bytes)
     {
         for (unsigned char c : {'S', 'R', 'L', '1'})
+        {
             put(c);
+        }
     }
     void put(std::uint8_t value) { bytes_->push_back(static_cast<std::byte>(value)); }
     void word(std::uint64_t value)
     {
         for (unsigned i = 0; i < 8; ++i)
+        {
             put(static_cast<std::uint8_t>(value >> (8 * i)));
+        }
     }
     void text(std::string_view value)
     {
         word(value.size());
         for (unsigned char c : value)
+        {
             put(c);
+        }
     }
 
 private:
@@ -43,31 +49,41 @@ class binary_reader
 {
 public:
     explicit binary_reader(
-        std::span<const std::byte> bytes, std::size_t max_string_bytes = 16 * 1024 * 1024)
+        std::span<const std::byte> bytes, std::size_t max_string_bytes = std::size_t{16} * 1024 * 1024)
         : bytes_(bytes), max_string_bytes_(max_string_bytes)
     {
         for (unsigned char c : {'S', 'R', 'L', '1'})
+        {
             if (get() != c)
+            {
                 throw serialization_error(
                     error_code::unsupported_version, "Expected structured binary SRL1 header");
+            }
+        }
     }
     std::uint8_t get()
     {
         if (position_ == bytes_.size())
+        {
             throw serialization_error(
                 error_code::truncated_input, "Unexpected end of binary input");
+        }
         return std::to_integer<std::uint8_t>(bytes_[position_++]);
     }
     void expect(std::uint8_t kind)
     {
         if (get() != kind)
+        {
             throw serialization_error(error_code::invalid_value, "Unexpected binary value kind");
+        }
     }
     std::uint64_t word()
     {
         std::uint64_t value = 0;
         for (unsigned i = 0; i < 8; ++i)
+        {
             value |= std::uint64_t(get()) << (i * 8);
+        }
         return value;
     }
     std::size_t count() { return adapter_detail::checked_integer<std::size_t>(word()); }
@@ -75,13 +91,19 @@ public:
     {
         const auto size = count();
         if (size > bytes_.size() - position_)
+        {
             throw serialization_error(error_code::truncated_input, "Truncated binary string");
+        }
         if (size > max_string_bytes_)
+        {
             throw serialization_error(
                 error_code::size_mismatch, "Binary string exceeds byte limit");
+        }
         std::string value(size, '\0');
         for (auto& c : value)
+        {
             c = static_cast<char>(get());
+        }
         return value;
     }
     bool empty() const noexcept { return position_ == bytes_.size(); }
@@ -166,7 +188,9 @@ struct archive_traits<adapters::binary_writer>
         a.word(h.index);
         a.text(h.type_id);
         if (h.present)
+        {
             body(a);
+        }
     }
 };
 
@@ -182,20 +206,30 @@ struct archive_traits<adapters::binary_reader>
         if constexpr (std::is_same_v<T, bool>)
         {
             if (kind != 1)
+            {
                 throw serialization_error(error_code::invalid_value, "Expected binary boolean");
+            }
             const auto v = a.get();
             if (v > 1)
+            {
                 throw serialization_error(error_code::invalid_value, "Invalid binary boolean");
+            }
             value = v != 0;
         }
         else
         {
             if (kind == 2)
+            {
                 value = adapter_detail::checked_integer<T>(std::bit_cast<std::int64_t>(a.word()));
+            }
             else if (kind == 3)
+            {
                 value = adapter_detail::checked_integer<T>(a.word());
+            }
             else
+            {
                 throw serialization_error(error_code::invalid_value, "Expected binary integer");
+            }
         }
     }
     template <class T>
@@ -219,8 +253,10 @@ struct archive_traits<adapters::binary_reader>
         h.version     = adapter_detail::checked_integer<std::uint32_t>(a.word());
         h.field_count = a.count();
         if (h.field_count != expected.field_count)
+        {
             throw serialization_error(
                 error_code::size_mismatch, "Binary record field count mismatch");
+        }
         body(a, h);
     }
     template <class F>
@@ -248,7 +284,9 @@ struct archive_traits<adapters::binary_reader>
         const auto kind    = a.get();
         const auto present = a.get();
         if (kind != static_cast<std::uint8_t>(expected) || present > 1)
+        {
             throw serialization_error(error_code::invalid_value, "Invalid binary tag");
+        }
         tagged_header h{expected, present != 0, a.count(), a.text()};
         body(a, h);
     }

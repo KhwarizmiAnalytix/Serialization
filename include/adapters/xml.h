@@ -26,7 +26,9 @@ namespace serialization::adapter_detail
 inline void require_xml(bool condition, const char* message)
 {
     if (!condition)
+    {
         throw serialization_error(error_code::invalid_value, message);
+    }
 }
 inline void xml_kind(pugi::xml_node node, const char* kind)
 {
@@ -43,8 +45,10 @@ inline std::string_view xml_attribute(pugi::xml_node node, const char* name)
 {
     const auto attr = node.attribute(name);
     if (!attr)
+    {
         throw serialization_error(
             error_code::missing_field, std::string("Missing XML attribute: ") + name);
+    }
     return attr.value();
 }
 template <class T>
@@ -162,11 +166,15 @@ struct archive_traits<adapters::xml_reader>
             adapter_detail::require_xml(
                 kind == "integer" || kind == "unsigned", "Expected XML integer");
             if (kind == "integer")
+            {
                 value = adapter_detail::checked_integer<T>(
                     adapter_detail::xml_number<std::int64_t>(text));
+            }
             else
+            {
                 value = adapter_detail::checked_integer<T>(
                     adapter_detail::xml_number<std::uint64_t>(text));
+            }
         }
         else
         {
@@ -199,13 +207,17 @@ struct archive_traits<adapters::xml_reader>
     {
         pugi::xml_node found;
         for (auto field : a.node.children("field"))
+        {
             if (std::string_view(field.attribute("name").value()) == key.name)
             {
                 adapter_detail::require_xml(!found, "Duplicate XML field");
                 found = field;
             }
+        }
         if (!found)
+        {
             return field_presence::missing;
+        }
         A child{found};
         body(child);
         return field_presence::present;
@@ -223,7 +235,9 @@ struct archive_traits<adapters::xml_reader>
             ++actual;
         }
         if (actual != count)
+        {
             throw serialization_error(error_code::size_mismatch, "XML sequence size mismatch");
+        }
         body(a, count);
     }
     template <class F>
@@ -231,7 +245,9 @@ struct archive_traits<adapters::xml_reader>
     {
         auto item = a.node.child("item");
         while (index-- && item)
+        {
             item = item.next_sibling("item");
+        }
         adapter_detail::require_xml(static_cast<bool>(item), "XML sequence index out of range");
         A child{item};
         body(child);
@@ -259,7 +275,9 @@ struct archive_traits<adapters::xml_reader>
             body(child, h);
         }
         else
+        {
             body(a, h);
+        }
     }
 };
 }  // namespace serialization

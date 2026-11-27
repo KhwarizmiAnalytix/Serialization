@@ -192,12 +192,12 @@ class FixingDates
 public:
     FixingDates() = default;
     FixingDates(
-        int                      period_multiplier,
-        std::string              period,
-        std::string              day_type,
-        std::string              convention,
+        int                             period_multiplier,
+        std::string                     period,
+        std::string                     day_type,
+        std::string                     convention,
         const std::vector<std::string>& centers,
-        std::string              date_relative_to)
+        std::string                     date_relative_to)
         : period_multiplier_(period_multiplier),
           period_(std::move(period)),
           day_type_(std::move(day_type)),

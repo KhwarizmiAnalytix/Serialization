@@ -12,6 +12,7 @@ namespace serialization
 template <class Archive>
 struct archive_traits;
 
+// NOLINTNEXTLINE(performance-enum-size): retain the public enum's existing int ABI.
 enum class field_presence
 {
     missing,

@@ -6,6 +6,7 @@
 
 namespace serialization
 {
+// NOLINTNEXTLINE(performance-enum-size): retain the public enum's existing int ABI.
 enum class error_code
 {
     missing_field,

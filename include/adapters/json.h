@@ -26,15 +26,19 @@ namespace serialization::adapter_detail
 inline void require_json(bool condition, const char* message)
 {
     if (!condition)
+    {
         throw serialization_error(error_code::invalid_value, message);
+    }
 }
 inline const adapters::json& json_member(const adapters::json& node, const char* key)
 {
     require_json(node.is_object(), "Expected JSON object");
     auto it = node.find(key);
     if (it == node.end())
+    {
         throw serialization_error(
             error_code::missing_field, std::string("Missing JSON member: ") + key);
+    }
     return *it;
 }
 template <class T>
@@ -49,9 +53,13 @@ void json_scalar(const adapters::json& node, T& value)
     {
         require_json(node.is_number_integer(), "Expected JSON integer");
         if (node.is_number_unsigned())
+        {
             value = checked_integer<T>(node.get<std::uint64_t>());
+        }
         else
+        {
             value = checked_integer<T>(node.get<std::int64_t>());
+        }
     }
     else if constexpr (std::is_floating_point_v<T>)
     {
@@ -79,9 +87,13 @@ struct archive_traits<adapters::json_writer>
     static void write_scalar(A& a, T value)
     {
         if constexpr (std::is_floating_point_v<T>)
+        {
             a.node = adapter_detail::checked_float<double>(value);
+        }
         else
+        {
             a.node = value;
+        }
     }
     static void write_scalar(A& a, const std::string& value) { a.node = value; }
     template <class F>
@@ -153,7 +165,9 @@ struct archive_traits<adapters::json_reader>
     {
         auto it = a.node.find(std::string(key.name));
         if (it == a.node.end())
+        {
             return field_presence::missing;
+        }
         A child{*it};
         body(child);
         return field_presence::present;
@@ -189,7 +203,9 @@ struct archive_traits<adapters::json_reader>
             body(child, h);
         }
         else
+        {
             body(a, h);
+        }
     }
 };
 }  // namespace serialization

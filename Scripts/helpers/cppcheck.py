@@ -100,7 +100,9 @@ def build_cppcheck_command(
 
     # Only scan include/ if it exists (a fresh checkout always has it, but
     # keeps this robust if the layout is ever restructured).
-    scan_dirs = [_SOURCE_ROOT] if os.path.isdir(os.path.join(source_path, _SOURCE_ROOT)) else []
+    scan_dirs = (
+        [_SOURCE_ROOT] if os.path.isdir(os.path.join(source_path, _SOURCE_ROOT)) else []
+    )
 
     cmd = [
         "cppcheck",

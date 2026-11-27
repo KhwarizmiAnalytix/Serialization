@@ -57,8 +57,10 @@ struct type_codec<T, std::enable_if_t<core_detail::tuple_value<T>>>
             {
                 ctx.check_count(actual);
                 if (actual != count)
+                {
                     throw serialization_error(
                         error_code::size_mismatch, "Tuple/array size mismatch");
+                }
                 [&]<std::size_t... I>(std::index_sequence<I...>)
                 {
                     (ctx.load_element(sequence, I, std::get<I>(value)), ...);
@@ -85,9 +87,13 @@ struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
                 for (const auto& item : value)
                 {
                     if constexpr (std::is_same_v<typename T::value_type, bool>)
+                    {
                         ctx.save_element(sequence, i++, static_cast<bool>(item));
+                    }
                     else
+                    {
                         ctx.save_element(sequence, i++, item);
+                    }
                 }
             });
     }
@@ -101,7 +107,9 @@ struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
                 ctx.check_count(count);
                 value.clear();
                 if constexpr (requires { value.reserve(count); })
+                {
                     value.reserve(count);
+                }
                 for (std::size_t i = 0; i < count; ++i)
                 {
                     if constexpr (core_detail::map_value<T>)
@@ -115,15 +123,21 @@ struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
                         auto item = access::serializer::make_ptr<typename T::value_type>();
                         ctx.load_element(sequence, i, *item);
                         if constexpr (requires { value.emplace_back(std::move(*item)); })
+                        {
                             value.emplace_back(std::move(*item));
+                        }
                         else if constexpr (requires {
                                                value.insert(value.end(), std::move(*item));
                                            })
+                        {
                             value.insert(value.end(), std::move(*item));
+                        }
                         else
+                        {
                             static_assert(
                                 core_detail::unsupported<T>,
                                 "Container requires an insertion codec");
+                        }
                     }
                 }
             });
@@ -180,8 +194,10 @@ struct type_codec<std::monostate>
             [](A&, const tagged_header& h)
             {
                 if (h.present)
+                {
                     throw serialization_error(
                         error_code::invalid_value, "Expected empty monostate");
+                }
             });
     }
 };
@@ -195,7 +211,9 @@ struct type_codec<std::variant<T...>>
     static void save(A& a, const variant& value, C& ctx)
     {
         if (value.valueless_by_exception())
+        {
             throw serialization_error(error_code::invalid_value, "Valueless variant");
+        }
         archive_traits<A>::write_tagged(
             a,
             {tag_kind::variant, true, value.index(), {}},
@@ -210,8 +228,10 @@ struct type_codec<std::variant<T...>>
             [&](A& child, const tagged_header& h)
             {
                 if (!h.present || h.index >= sizeof...(T))
+                {
                     throw serialization_error(
                         error_code::invalid_value, "Invalid variant discriminator");
+                }
                 load_alternative<0>(child, h.index, value, ctx);
             });
     }
@@ -229,7 +249,9 @@ private:
                 value.template emplace<I>(std::move(*item));
             }
             else
+            {
                 load_alternative<I + 1>(a, index, value, ctx);
+            }
         }
     }
 };
@@ -255,7 +277,9 @@ struct pointer_codec
         }
         const void* address = value.get();
         if constexpr (std::is_polymorphic_v<value_type>)
+        {
             address = dynamic_cast<const void*>(value.get());
+        }
         ctx.with_pointer(
             address,
             [&]
@@ -273,15 +297,21 @@ struct pointer_codec
                         return;
                     }
                     if (typeid(*value) != typeid(value_type))
+                    {
                         throw serialization_error(
                             error_code::unknown_type, "Dynamic type is not registered");
+                    }
                 }
                 if constexpr (!std::is_abstract_v<value_type>)
+                {
                     archive_traits<A>::write_tagged(
                         a, header, [&](A& child) { ctx.save(child, *value); });
+                }
                 else
+                {
                     throw serialization_error(
                         error_code::unknown_type, "Abstract type requires registration");
+                }
             });
     }
 
@@ -305,9 +335,11 @@ struct pointer_codec
                         const auto* registry = ctx.template registry<value_type>();
                         const auto* entry    = registry ? registry->find(h.type_id) : nullptr;
                         if (!entry)
+                        {
                             throw serialization_error(
                                 error_code::unknown_type,
                                 "Unknown polymorphic type ID: " + h.type_id);
+                        }
                         auto loaded = entry->load(child, ctx);
                         value.reset(loaded.release());
                         return;
@@ -320,8 +352,10 @@ struct pointer_codec
                     value.reset(loaded.release());
                 }
                 else
+                {
                     throw serialization_error(
                         error_code::unknown_type, "Abstract type requires registration");
+                }
             });
     }
 };

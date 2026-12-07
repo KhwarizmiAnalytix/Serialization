@@ -18,7 +18,9 @@ env:
 
 jobs:
   coverage:
-    runs-on: ubuntu-latest
+    # Keep the coverage toolchain stable while GCC 15/lcov 2.4 capture
+    # compatibility is checked by coverage-tool's integration matrix.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4

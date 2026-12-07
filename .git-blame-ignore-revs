@@ -1,0 +1,5 @@
+# Mechanical reformats; skip them in git blame:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Reformat with the shared clang-format style
+a74fa3062e15e801f810a04a22345512a6f5d29f

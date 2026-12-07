@@ -40,8 +40,7 @@ struct Xml
     static Reader reader(const Storage& storage) { return Reader{storage.child("value")}; }
 };
 
-template <class Backend, class T>
-T round_trip(const T& value)
+template <class Backend, class T> T round_trip(const T& value)
 {
     typename Backend::Storage storage;
     auto                      writer = Backend::writer(storage);
@@ -52,8 +51,7 @@ T round_trip(const T& value)
     codec.load(reader, loaded);
     return loaded;
 }
-template <class F>
-void expect_error(serialization::error_code code, F&& operation)
+template <class F> void expect_error(serialization::error_code code, F&& operation)
 {
     try
     {

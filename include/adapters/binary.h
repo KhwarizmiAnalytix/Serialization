@@ -48,8 +48,8 @@ private:
 class binary_reader
 {
 public:
-    explicit binary_reader(
-        std::span<const std::byte> bytes, std::size_t max_string_bytes = std::size_t{16} * 1024 * 1024)
+    explicit binary_reader(std::span<const std::byte> bytes,
+        std::size_t max_string_bytes = std::size_t{16} * 1024 * 1024)
         : bytes_(bytes), max_string_bytes_(max_string_bytes)
     {
         for (unsigned char c : {'S', 'R', 'L', '1'})
@@ -117,8 +117,7 @@ private:
 
 namespace serialization
 {
-template <>
-struct archive_traits<adapters::binary_writer>
+template <> struct archive_traits<adapters::binary_writer>
 {
     using A = adapters::binary_writer;
     template <class T>
@@ -153,8 +152,7 @@ struct archive_traits<adapters::binary_writer>
         a.put(5);
         a.text(value);
     }
-    template <class F>
-    static void write_object(A& a, const object_header& h, F&& body)
+    template <class F> static void write_object(A& a, const object_header& h, F&& body)
     {
         a.put(16);
         a.text(h.type_id);
@@ -162,25 +160,15 @@ struct archive_traits<adapters::binary_writer>
         a.word(h.field_count);
         body(a);
     }
-    template <class F>
-    static void write_field(A& a, field_key, F&& body)
-    {
-        body(a);
-    }
-    template <class F>
-    static void write_sequence(A& a, std::size_t count, F&& body)
+    template <class F> static void write_field(A& a, field_key, F&& body) { body(a); }
+    template <class F> static void write_sequence(A& a, std::size_t count, F&& body)
     {
         a.put(17);
         a.word(count);
         body(a);
     }
-    template <class F>
-    static void write_element(A& a, std::size_t, F&& body)
-    {
-        body(a);
-    }
-    template <class F>
-    static void write_tagged(A& a, const tagged_header& h, F&& body)
+    template <class F> static void write_element(A& a, std::size_t, F&& body) { body(a); }
+    template <class F> static void write_tagged(A& a, const tagged_header& h, F&& body)
     {
         a.put(18);
         a.put(static_cast<std::uint8_t>(h.kind));
@@ -194,8 +182,7 @@ struct archive_traits<adapters::binary_writer>
     }
 };
 
-template <>
-struct archive_traits<adapters::binary_reader>
+template <> struct archive_traits<adapters::binary_reader>
 {
     using A = adapters::binary_reader;
     template <class T>
@@ -244,8 +231,7 @@ struct archive_traits<adapters::binary_reader>
         a.expect(5);
         value = a.text();
     }
-    template <class F>
-    static void read_object(A& a, const object_header& expected, F&& body)
+    template <class F> static void read_object(A& a, const object_header& expected, F&& body)
     {
         a.expect(16);
         object_header h;
@@ -259,26 +245,19 @@ struct archive_traits<adapters::binary_reader>
         }
         body(a, h);
     }
-    template <class F>
-    static field_presence read_field(A& a, field_key, F&& body)
+    template <class F> static field_presence read_field(A& a, field_key, F&& body)
     {
         body(a);
         return field_presence::present;
     }
-    template <class F>
-    static void read_sequence(A& a, F&& body)
+    template <class F> static void read_sequence(A& a, F&& body)
     {
         a.expect(17);
         const auto count = a.count();
         body(a, count);
     }
-    template <class F>
-    static void read_element(A& a, std::size_t, F&& body)
-    {
-        body(a);
-    }
-    template <class F>
-    static void read_tagged(A& a, tag_kind expected, F&& body)
+    template <class F> static void read_element(A& a, std::size_t, F&& body) { body(a); }
+    template <class F> static void read_tagged(A& a, tag_kind expected, F&& body)
     {
         a.expect(18);
         const auto kind    = a.get();

@@ -32,38 +32,30 @@ struct operation_options
 
 namespace core_detail
 {
-template <class...>
-inline constexpr bool unsupported = false;
-template <class F>
-struct on_exit
+template <class...> inline constexpr bool unsupported = false;
+template <class F> struct on_exit
 {
     F f;
     ~on_exit() noexcept { f(); }
 };
-template <class F>
-on_exit(F) -> on_exit<F>;
-template <class T>
-constexpr bool builtin_codec = requires { typename type_codec<T>::builtin; };
+template <class F> on_exit(F) -> on_exit<F>;
+template <class T> constexpr bool builtin_codec = requires { typename type_codec<T>::builtin; };
 template <class T>
 constexpr bool primitive =
     std::is_arithmetic_v<T> || std::is_enum_v<T> || std::is_same_v<T, std::string>;
 }  // namespace core_detail
 
-template <class A, class Metadata, class Base>
-class polymorphic_registry;
-template <class A, class Metadata = macro_metadata>
-class context;
+template <class A, class Metadata, class Base> class polymorphic_registry;
+template <class A, class Metadata = macro_metadata> class context;
 
 // A catalog is independent of archive and metadata provider. Binding produces
 // callbacks only for the archive's supported direction.
-template <class Base, class... Derived>
-struct type_catalog
+template <class Base, class... Derived> struct type_catalog
 {
     std::array<std::string, sizeof...(Derived)> ids;
 };
 
-template <class A, class Metadata>
-class context
+template <class A, class Metadata> class context
 {
 public:
     using archive_type      = A;
@@ -73,8 +65,7 @@ public:
     context(const context&)            = delete;
     context& operator=(const context&) = delete;
 
-    template <class Base>
-    void bind(const polymorphic_registry<A, Metadata, Base>& registry)
+    template <class Base> void bind(const polymorphic_registry<A, Metadata, Base>& registry)
     {
         if (!registry.frozen())
         {
@@ -84,8 +75,7 @@ public:
         registries_[std::type_index(typeid(Base))] = &registry;
     }
 
-    template <class Base>
-    const polymorphic_registry<A, Metadata, Base>* registry() const
+    template <class Base> const polymorphic_registry<A, Metadata, Base>* registry() const
     {
         const auto it = registries_.find(std::type_index(typeid(Base)));
         return it == registries_.end()
@@ -101,18 +91,17 @@ public:
         }
     }
 
-    template <class F>
-    decltype(auto) at(const std::string& component, F&& f)
+    template <class F> decltype(auto) at(const std::string& component, F&& f)
     {
         const auto old_size = path_.size();
         path_ += component;
         core_detail::on_exit restore{[&]() noexcept
-                                     {
-                                         while (path_.size() > old_size)
-                                         {
-                                             path_.pop_back();
-                                         }
-                                     }};
+            {
+                while (path_.size() > old_size)
+                {
+                    path_.pop_back();
+                }
+            }};
         try
         {
             return std::forward<F>(f)();
@@ -127,8 +116,7 @@ public:
         }
     }
 
-    template <class F>
-    void with_pointer(const void* address, F&& f)
+    template <class F> void with_pointer(const void* address, F&& f)
     {
         if (!active_.insert(address).second)
         {
@@ -153,60 +141,55 @@ public:
         visit([&] { load_value(archive, value); });
     }
 
-    template <class T>
-    void save_element(A& archive, std::size_t i, const T& value)
+    template <class T> void save_element(A& archive, std::size_t i, const T& value)
     {
         at("[" + std::to_string(i) + "]",
-           [&]
-           {
-               archive_traits<A>::write_element(archive, i, [&](A& child) { save(child, value); });
-           });
+            [&]
+            {
+                archive_traits<A>::write_element(archive, i, [&](A& child) { save(child, value); });
+            });
     }
 
-    template <class T>
-    void load_element(A& archive, std::size_t i, T& value)
+    template <class T> void load_element(A& archive, std::size_t i, T& value)
     {
         at("[" + std::to_string(i) + "]",
-           [&]
-           { archive_traits<A>::read_element(archive, i, [&](A& child) { load(child, value); }); });
+            [&]
+            {
+                archive_traits<A>::read_element(archive, i, [&](A& child) { load(child, value); });
+            });
     }
 
 private:
-    template <class F>
-    void visit(F&& f)
+    template <class F> void visit(F&& f)
     {
         at({},
-           [&]
-           {
-               if (depth_ >= options_.max_depth)
-               {
-                   throw serialization_error(
-                       error_code::depth_limit, "Maximum serialization depth exceeded");
-               }
-               ++depth_;
-               core_detail::on_exit restore{[&]() noexcept { --depth_; }};
-               std::forward<F>(f)();
-           });
+            [&]
+            {
+                if (depth_ >= options_.max_depth)
+                {
+                    throw serialization_error(
+                        error_code::depth_limit, "Maximum serialization depth exceeded");
+                }
+                ++depth_;
+                core_detail::on_exit restore{[&]() noexcept { --depth_; }};
+                std::forward<F>(f)();
+            });
     }
 
-    template <class T>
-    static constexpr std::size_t field_count()
+    template <class T> static constexpr std::size_t field_count()
     {
         std::size_t count = 0;
-        std::apply(
-            [&](const auto&... fields)
+        std::apply([&](const auto&... fields)
             { ((count += std::remove_cvref_t<decltype(fields)>::has_member ? 1 : 0), ...); },
             Metadata::template properties<T>());
         return count;
     }
 
-    template <class T>
-    void save_record(A& a, const T& value)
+    template <class T> void save_record(A& a, const T& value)
     {
         object_header header{
             std::string(record_info<T>::type_id), record_info<T>::version, field_count<T>()};
-        archive_traits<A>::write_object(
-            a,
+        archive_traits<A>::write_object(a,
             header,
             [&](A& object)
             {
@@ -220,13 +203,12 @@ private:
                             {
                                 const field_key key{f.name(), position++};
                                 at("." + std::string(key.name),
-                                   [&]
-                                   {
-                                       archive_traits<A>::write_field(
-                                           object,
-                                           key,
-                                           [&](A& child) { save(child, value.*f.member()); });
-                                   });
+                                    [&]
+                                    {
+                                        archive_traits<A>::write_field(object,
+                                            key,
+                                            [&](A& child) { save(child, value.*f.member()); });
+                                    });
                             }
                         };
                         (field(fields), ...);
@@ -235,13 +217,11 @@ private:
             });
     }
 
-    template <class T>
-    void load_record(A& a, T& value)
+    template <class T> void load_record(A& a, T& value)
     {
         object_header expected{
             std::string(record_info<T>::type_id), record_info<T>::version, field_count<T>()};
-        archive_traits<A>::read_object(
-            a,
+        archive_traits<A>::read_object(a,
             expected,
             [&](A& object, const object_header& actual)
             {
@@ -264,19 +244,17 @@ private:
                             {
                                 const field_key key{f.name(), position++};
                                 at("." + std::string(key.name),
-                                   [&]
-                                   {
-                                       const auto presence = archive_traits<A>::read_field(
-                                           object,
-                                           key,
-                                           [&](A& child) { load(child, value.*f.member()); });
-                                       if (presence == field_presence::missing)
-                                       {
-                                           throw serialization_error(
-                                               error_code::missing_field,
-                                               "Required field is missing");
-                                       }
-                                   });
+                                    [&]
+                                    {
+                                        const auto presence = archive_traits<A>::read_field(object,
+                                            key,
+                                            [&](A& child) { load(child, value.*f.member()); });
+                                        if (presence == field_presence::missing)
+                                        {
+                                            throw serialization_error(error_code::missing_field,
+                                                "Required field is missing");
+                                        }
+                                    });
                             }
                         };
                         (field(fields), ...);
@@ -286,20 +264,17 @@ private:
             });
     }
 
-    template <class T>
-    void save_value(A& a, const T& value)
+    template <class T> void save_value(A& a, const T& value)
     {
         using V              = std::remove_cv_t<T>;
         constexpr bool codec = requires { type_codec<V>::save(a, value, *this); };
-        static_assert(
-            !(codec && !core_detail::builtin_codec<V> &&
-              (is_native_serializable_v<V> || HasMetadata<Metadata, V>)),
+        static_assert(!(codec && !core_detail::builtin_codec<V> &&
+                          (is_native_serializable_v<V> || HasMetadata<Metadata, V>)),
             "type_codec conflicts with native or selected-member metadata");
         if constexpr (is_native_serializable_v<V>)
         {
             using wire = typename native_serializable<V>::wire_type;
-            static_assert(
-                core_detail::primitive<wire> && !is_native_serializable_v<wire>,
+            static_assert(core_detail::primitive<wire> && !is_native_serializable_v<wire>,
                 "Native wire_type must be a library primitive");
             save(a, detail::native_to_wire(value));
         }
@@ -339,14 +314,12 @@ private:
         }
     }
 
-    template <class T>
-    void load_value(A& a, T& value)
+    template <class T> void load_value(A& a, T& value)
     {
         using V              = std::remove_cv_t<T>;
         constexpr bool codec = requires { type_codec<V>::load(a, value, *this); };
-        static_assert(
-            !(codec && !core_detail::builtin_codec<V> &&
-              (is_native_serializable_v<V> || HasMetadata<Metadata, V>)),
+        static_assert(!(codec && !core_detail::builtin_codec<V> &&
+                          (is_native_serializable_v<V> || HasMetadata<Metadata, V>)),
             "type_codec conflicts with native or selected-member metadata");
         if constexpr (is_native_serializable_v<V>)
         {
@@ -395,19 +368,16 @@ private:
     std::unordered_map<std::type_index, const void*> registries_;
 };
 
-template <class MetadataProvider = macro_metadata>
-class basic_serializer
+template <class MetadataProvider = macro_metadata> class basic_serializer
 {
 public:
     explicit basic_serializer(operation_options options = {}) : options_(options) {}
-    template <OutputArchive A, class T>
-    void save(A& a, const T& value) const
+    template <OutputArchive A, class T> void save(A& a, const T& value) const
     {
         context<A, MetadataProvider> ctx(options_);
         ctx.save(a, value);
     }
-    template <InputArchive A, class T>
-    void load(A& a, T& value) const
+    template <InputArchive A, class T> void load(A& a, T& value) const
     {
         context<A, MetadataProvider> ctx(options_);
         ctx.load(a, value);
@@ -428,8 +398,7 @@ private:
 };
 using serializer = basic_serializer<>;
 
-template <class A, class Metadata, class Base>
-class polymorphic_registry
+template <class A, class Metadata, class Base> class polymorphic_registry
 {
 public:
     struct entry
@@ -447,11 +416,9 @@ public:
         freeze();
     }
 
-    template <class Derived>
-    void add(std::string id)
+    template <class Derived> void add(std::string id)
     {
-        static_assert(
-            std::derived_from<Derived, Base> && std::has_virtual_destructor_v<Base>,
+        static_assert(std::derived_from<Derived, Base> && std::has_virtual_destructor_v<Base>,
             "Polymorphic registration requires public inheritance and a virtual base destructor");
         if (frozen_)
         {

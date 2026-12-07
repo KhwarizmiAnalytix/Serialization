@@ -30,8 +30,7 @@ constexpr void for_sequence(std::integer_sequence<T, S...>, F&& f)
 }
 
 // Reflection for class members
-template <typename Class, typename T>
-class reflection_impl
+template <typename Class, typename T> class reflection_impl
 {
 public:
     using class_type   = Class;
@@ -65,8 +64,7 @@ constexpr auto reflection(
 }
 
 // For empty classes
-template <typename Class>
-class reflection_empty
+template <typename Class> class reflection_empty
 {
 public:
     using class_type = Class;
@@ -81,8 +79,7 @@ private:
     std::string_view name_;
 };
 
-template <typename Class>
-constexpr auto reflection_no_member(std::string_view name = "") noexcept
+template <typename Class> constexpr auto reflection_no_member(std::string_view name = "") noexcept
 {
     return reflection_empty<Class>{name};
 }

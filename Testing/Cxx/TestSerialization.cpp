@@ -16,16 +16,14 @@
 namespace
 {
 using Backends = ::testing::Types<test_support::Binary, test_support::Json, test_support::Xml>;
-template <class B>
-class SerializationTest : public ::testing::Test
+template <class B> class SerializationTest : public ::testing::Test
 {
 };
 TYPED_TEST_SUITE(SerializationTest, Backends);
 using namespace test_support;
 using serialization::error_code;
 
-template <class B, class T>
-void check(const T& value)
+template <class B, class T> void check(const T& value)
 {
     EXPECT_EQ((round_trip<B>(value)), value);
 }

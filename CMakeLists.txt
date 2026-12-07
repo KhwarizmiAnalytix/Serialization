@@ -21,6 +21,23 @@ option(SERIALIZATION_BUILD_TESTING "Build new-design serialization tests"
 option(SERIALIZATION_ENABLE_VALGRIND "Execute Serialization test suite with Valgrind" OFF)
 mark_as_advanced(SERIALIZATION_ENABLE_VALGRIND)
 
+option(SERIALIZATION_ENABLE_SANITIZER "Build Serialization with sanitizer support (Clang/GCC only)"
+       OFF
+)
+set(SERIALIZATION_SANITIZER_TYPE "address"
+    CACHE STRING "Sanitizer type for Serialization: address, undefined, thread, memory, leak"
+)
+set_property(
+    CACHE SERIALIZATION_SANITIZER_TYPE PROPERTY STRINGS address undefined thread memory leak
+)
+mark_as_advanced(SERIALIZATION_ENABLE_SANITIZER SERIALIZATION_SANITIZER_TYPE)
+# The libraries are header-only, so the flags have to reach the test binaries
+# (and GoogleTest, fetched below) rather than a library target: the module sets
+# them in CMAKE_<LANG>_FLAGS for this directory and everything added after it.
+if(SERIALIZATION_ENABLE_SANITIZER)
+    xsigma_configure_sanitizer(SERIALIZATION)
+endif()
+
 add_library(SerializationCore INTERFACE)
 add_library(Serialization::Core ALIAS SerializationCore)
 set_target_properties(SerializationCore PROPERTIES EXPORT_NAME Core)

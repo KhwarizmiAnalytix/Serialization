@@ -1,0 +1,12 @@
+# =============================================================================
+# Clang sanitizer special case list (see -fsanitize-ignorelist)
+# =============================================================================
+# Consumed by cmake/sanitize.cmake (xsigma_configure_sanitizer) via configure_file
+# whenever SERIALIZATION_ENABLE_SANITIZER=ON with Clang. Entries with no bracketed
+# [tool] header apply to every sanitizer (ASan, UBSan, TSan, MSan, LSan).
+#
+# Vendored ThirdParty/ sources and FetchContent dependencies (GoogleTest) are
+# excluded: Serialization does not own their code, and instrumenting them only
+# adds noise to reports scoped to this library.
+src:*/ThirdParty/*
+src:*/_deps/*

@@ -41,6 +41,10 @@ min_coverage = 45.0
 # the whole suite.
 modules = ["Serialization"]
 
+[coverage.gcc]
+# Ignore GCC/gtest end-line inconsistencies and unmatched lcov exclude patterns.
+lcov_ignore_errors = ["mismatch", "negative", "gcov", "inconsistent", "unused"]
+
 [coverage.exclude]
 patterns = [
     "*ThirdParty*",

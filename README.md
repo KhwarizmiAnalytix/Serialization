@@ -1,11 +1,13 @@
 # C++20 Serialization Library
 
-[![CI](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/ci.yml/badge.svg)](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/ci.yml)
-[![Coverage](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/coverage.yml/badge.svg)](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/coverage.yml)
-[![codecov](https://codecov.io/gh/KhwarizmiAnalytix/Serialization/branch/master/graph/badge.svg)](https://codecov.io/gh/KhwarizmiAnalytix/Serialization)
+[![CI](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/ci.yml)
+[![Toolchains](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/toolchains.yml/badge.svg?branch=master)](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/toolchains.yml)
+[![Coverage](https://codecov.io/gh/KhwarizmiAnalytix/Serialization/branch/master/graph/badge.svg)](https://app.codecov.io/gh/KhwarizmiAnalytix/Serialization)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
+[![Platforms: Linux, macOS, Windows](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/KhwarizmiAnalytix/Serialization/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)
+
+[Quick start](#quick-start) · [Documentation](Docs) · [Issues](https://github.com/KhwarizmiAnalytix/Serialization/issues)
 
 A header-only C++20 serialization core with a template archive parameter: the
 same reflection metadata and the same `save`/`load` calls work against JSON,
@@ -440,6 +442,10 @@ Docs/                Design notes
 3. New behavior needs a test in `Testing/Cxx/`.
 4. Run `lintrunner` (config in `.lintrunner.toml`) — CI enforces the same
    clang-format/cmake-format checks.
+
+## Related projects
+
+- [Logging](https://github.com/KhwarizmiAnalytix/Logging): logging with selectable backends
 
 ## License
 

@@ -18,8 +18,6 @@ env:
 
 jobs:
   coverage:
-    # Keep the coverage toolchain stable while GCC 15/lcov 2.4 capture
-    # compatibility is checked by coverage-tool's integration matrix.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -34,15 +32,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install coverage-tool
+      - name: Install LLVM and coverage-tool
         run: |
-          sudo apt-get update && sudo apt-get install -y lcov
+          sudo apt-get update && sudo apt-get install -y clang llvm
+          /usr/bin/llvm-config --bindir >> "$GITHUB_PATH"
           pip install codespell "git+https://github.com/KhwarizmiAnalytix/coverage-tool.git"
 
       - name: Configure
         env:
-          CC: gcc
-          CXX: g++
+          CC: clang
+          CXX: clang++
         run: >
           python3 "${{ github.workspace }}/Scripts/setup.py" config --compiler=default --source-dir . --build-dir build --generator Ninja
           --build-type=Debug
@@ -56,7 +55,7 @@ jobs:
         run: python3 "${{ github.workspace }}/Scripts/setup.py" test --build-dir . --test-timeout 300
 
       - name: Generate coverage report
-        run: coverage-tool --build=build --min-coverage=${{ env.COVERAGE_THRESHOLD }}
+        run: coverage-tool --build=build --compiler=clang --min-coverage=${{ env.COVERAGE_THRESHOLD }}
 
       - name: Publish summary
         if: always()
@@ -82,5 +81,5 @@ jobs:
         continue-on-error: true
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: build/coverage_filtered.info
+          files: build/coverage_report/coverage.lcov
           fail_ci_if_error: false

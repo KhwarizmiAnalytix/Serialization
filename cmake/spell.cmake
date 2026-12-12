@@ -70,6 +70,8 @@ else()
     set(_spell_skip
         ".git,.augment,.github,.vscode,build*,Build*,Cmake,ThirdParty,third_party,3rdparty,*ThirdParty*,*third_party*,*3rdparty*,.mypy_cache,.ruff_cache,*.mypy_cache*,*.ruff_cache*"
     )
+    # The shared lint policy's dictionary lists intentional misspellings.
+    string(APPEND _spell_skip ",logging_spellings.txt")
     list(APPEND _spell_args "--skip=${_spell_skip}")
 
     set(CODESPELL_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/.codespellrc")

@@ -151,16 +151,17 @@ bool any_column(const column_index& index, const std::string& path, F&& predicat
 template <class T> std::string delimited_number(T value)
 {
     char       text[128];
-    const auto result = std::to_chars(text, text + sizeof(text), value);
-    require_delimited(result.ec == std::errc{}, "Cannot encode number");
-    return {text, result.ptr};
+    require_delimited(
+        serialization::adapter_detail::format_number(value, text, sizeof(text)),
+        "Cannot encode number");
+    return text;
 }
 
 template <class T> T parse_delimited_number(std::string_view text)
 {
-    T          value{};
-    const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
-    require_delimited(result.ec == std::errc{} && result.ptr == text.data() + text.size(),
+    T value{};
+    require_delimited(
+        serialization::adapter_detail::parse_number(text, value),
         "Invalid number in cell");
     return value;
 }

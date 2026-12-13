@@ -27,32 +27,26 @@ concept map_value = requires {
 };
 }  // namespace core_detail
 
-template <class T>
-struct type_codec<T, std::enable_if_t<core_detail::tuple_value<T>>>
+template <class T> struct type_codec<T, std::enable_if_t<core_detail::tuple_value<T>>>
 {
     using builtin = void;
-    template <class A, class C>
-    static void save(A& a, const T& value, C& ctx)
+    template <class A, class C> static void save(A& a, const T& value, C& ctx)
     {
         constexpr auto count = std::tuple_size_v<T>;
         ctx.check_count(count);
-        archive_traits<A>::write_sequence(
-            a,
+        archive_traits<A>::write_sequence(a,
             count,
             [&](A& sequence)
             {
                 [&]<std::size_t... I>(std::index_sequence<I...>)
-                {
-                    (ctx.save_element(sequence, I, std::get<I>(value)), ...);
-                }(std::make_index_sequence<count>{});
+                { (ctx.save_element(sequence, I, std::get<I>(value)), ...); }(
+                    std::make_index_sequence<count>{});
             });
     }
-    template <class A, class C>
-    static void load(A& a, T& value, C& ctx)
+    template <class A, class C> static void load(A& a, T& value, C& ctx)
     {
         constexpr auto count = std::tuple_size_v<T>;
-        archive_traits<A>::read_sequence(
-            a,
+        archive_traits<A>::read_sequence(a,
             [&](A& sequence, std::size_t actual)
             {
                 ctx.check_count(actual);
@@ -62,24 +56,20 @@ struct type_codec<T, std::enable_if_t<core_detail::tuple_value<T>>>
                         error_code::size_mismatch, "Tuple/array size mismatch");
                 }
                 [&]<std::size_t... I>(std::index_sequence<I...>)
-                {
-                    (ctx.load_element(sequence, I, std::get<I>(value)), ...);
-                }(std::make_index_sequence<count>{});
+                { (ctx.load_element(sequence, I, std::get<I>(value)), ...); }(
+                    std::make_index_sequence<count>{});
             });
     }
 };
 
-template <class T>
-struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
+template <class T> struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
 {
     using builtin = void;
-    template <class A, class C>
-    static void save(A& a, const T& value, C& ctx)
+    template <class A, class C> static void save(A& a, const T& value, C& ctx)
     {
         const auto count = static_cast<std::size_t>(std::ranges::distance(value));
         ctx.check_count(count);
-        archive_traits<A>::write_sequence(
-            a,
+        archive_traits<A>::write_sequence(a,
             count,
             [&](A& sequence)
             {
@@ -97,11 +87,9 @@ struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
                 }
             });
     }
-    template <class A, class C>
-    static void load(A& a, T& value, C& ctx)
+    template <class A, class C> static void load(A& a, T& value, C& ctx)
     {
-        archive_traits<A>::read_sequence(
-            a,
+        archive_traits<A>::read_sequence(a,
             [&](A& sequence, std::size_t count)
             {
                 ctx.check_count(count);
@@ -134,8 +122,7 @@ struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
                         }
                         else
                         {
-                            static_assert(
-                                core_detail::unsupported<T>,
+                            static_assert(core_detail::unsupported<T>,
                                 "Container requires an insertion codec");
                         }
                     }
@@ -144,23 +131,18 @@ struct type_codec<T, std::enable_if_t<core_detail::collection<T>>>
     }
 };
 
-template <class T>
-struct type_codec<std::optional<T>>
+template <class T> struct type_codec<std::optional<T>>
 {
     using builtin = void;
-    template <class A, class C>
-    static void save(A& a, const std::optional<T>& value, C& ctx)
+    template <class A, class C> static void save(A& a, const std::optional<T>& value, C& ctx)
     {
-        archive_traits<A>::write_tagged(
-            a,
+        archive_traits<A>::write_tagged(a,
             {tag_kind::nullable, value.has_value(), 0, {}},
             [&](A& child) { ctx.save(child, *value); });
     }
-    template <class A, class C>
-    static void load(A& a, std::optional<T>& value, C& ctx)
+    template <class A, class C> static void load(A& a, std::optional<T>& value, C& ctx)
     {
-        archive_traits<A>::read_tagged(
-            a,
+        archive_traits<A>::read_tagged(a,
             tag_kind::nullable,
             [&](A& child, const tagged_header& header)
             {
@@ -176,20 +158,16 @@ struct type_codec<std::optional<T>>
     }
 };
 
-template <>
-struct type_codec<std::monostate>
+template <> struct type_codec<std::monostate>
 {
     using builtin = void;
-    template <class A, class C>
-    static void save(A& a, const std::monostate&, C&)
+    template <class A, class C> static void save(A& a, const std::monostate&, C&)
     {
         archive_traits<A>::write_tagged(a, {tag_kind::nullable, false, 0, {}}, [](A&) {});
     }
-    template <class A, class C>
-    static void load(A& a, std::monostate&, C&)
+    template <class A, class C> static void load(A& a, std::monostate&, C&)
     {
-        archive_traits<A>::read_tagged(
-            a,
+        archive_traits<A>::read_tagged(a,
             tag_kind::nullable,
             [](A&, const tagged_header& h)
             {
@@ -202,28 +180,23 @@ struct type_codec<std::monostate>
     }
 };
 
-template <class... T>
-struct type_codec<std::variant<T...>>
+template <class... T> struct type_codec<std::variant<T...>>
 {
     using builtin = void;
     using variant = std::variant<T...>;
-    template <class A, class C>
-    static void save(A& a, const variant& value, C& ctx)
+    template <class A, class C> static void save(A& a, const variant& value, C& ctx)
     {
         if (value.valueless_by_exception())
         {
             throw serialization_error(error_code::invalid_value, "Valueless variant");
         }
-        archive_traits<A>::write_tagged(
-            a,
+        archive_traits<A>::write_tagged(a,
             {tag_kind::variant, true, value.index(), {}},
             [&](A& child) { std::visit([&](const auto& item) { ctx.save(child, item); }, value); });
     }
-    template <class A, class C>
-    static void load(A& a, variant& value, C& ctx)
+    template <class A, class C> static void load(A& a, variant& value, C& ctx)
     {
-        archive_traits<A>::read_tagged(
-            a,
+        archive_traits<A>::read_tagged(a,
             tag_kind::variant,
             [&](A& child, const tagged_header& h)
             {
@@ -258,16 +231,14 @@ private:
 
 namespace core_detail
 {
-template <class P>
-struct pointer_codec
+template <class P> struct pointer_codec
 {
     using builtin    = void;
     using value_type = std::remove_const_t<typename P::element_type>;
     static constexpr tag_kind kind =
         std::is_polymorphic_v<value_type> ? tag_kind::polymorphic : tag_kind::nullable;
 
-    template <class A, class C>
-    static void save(A& a, const P& value, C& ctx)
+    template <class A, class C> static void save(A& a, const P& value, C& ctx)
     {
         tagged_header header{kind, static_cast<bool>(value), 0, {}};
         if (!value)
@@ -280,8 +251,7 @@ struct pointer_codec
         {
             address = dynamic_cast<const void*>(value.get());
         }
-        ctx.with_pointer(
-            address,
+        ctx.with_pointer(address,
             [&]
             {
                 if constexpr (std::is_polymorphic_v<value_type>)
@@ -315,11 +285,9 @@ struct pointer_codec
             });
     }
 
-    template <class A, class C>
-    static void load(A& a, P& value, C& ctx)
+    template <class A, class C> static void load(A& a, P& value, C& ctx)
     {
-        archive_traits<A>::read_tagged(
-            a,
+        archive_traits<A>::read_tagged(a,
             kind,
             [&](A& child, const tagged_header& h)
             {
@@ -336,8 +304,7 @@ struct pointer_codec
                         const auto* entry    = registry ? registry->find(h.type_id) : nullptr;
                         if (!entry)
                         {
-                            throw serialization_error(
-                                error_code::unknown_type,
+                            throw serialization_error(error_code::unknown_type,
                                 "Unknown polymorphic type ID: " + h.type_id);
                         }
                         auto loaded = entry->load(child, ctx);

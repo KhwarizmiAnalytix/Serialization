@@ -12,8 +12,7 @@ namespace serialization
 {
 namespace generated
 {
-template <class T>
-struct metadata;
+template <class T> struct metadata;
 }
 
 struct macro_metadata
@@ -39,8 +38,7 @@ concept HasMetadata = requires { Provider::template properties<std::remove_cv_t<
 
 // Specialize to opt into a durable record identifier/version. Ordinary records
 // need neither RTTI names nor a process-global registration.
-template <class T>
-struct record_info
+template <class T> struct record_info
 {
     static constexpr std::string_view type_id = {};
     static constexpr std::uint32_t    version = 0;

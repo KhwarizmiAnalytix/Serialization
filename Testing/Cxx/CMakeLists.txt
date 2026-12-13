@@ -1,24 +1,26 @@
 add_executable(
-    SerializationCxxTests TestSerialization.cpp TestProtocol.cpp TestFpmlSerialization.cpp
+  SerializationCxxTests TestSerialization.cpp TestProtocol.cpp
+                        TestFpmlSerialization.cpp
 )
 target_link_libraries(
-    SerializationCxxTests
-    PRIVATE Serialization::Serialization Serialization::Core Serialization::Json Serialization::Xml
-            Serialization::Binary GTest::gtest_main
+  SerializationCxxTests
+  PRIVATE Serialization::Serialization Serialization::Core Serialization::Json
+          Serialization::Xml Serialization::Binary GTest::gtest_main
 )
 if(SERIALIZATION_ENABLE_CLANGTIDY)
-    xsigma_target_clang_tidy(SerializationCxxTests OFF)
+  xsigma_target_clang_tidy(SerializationCxxTests OFF)
 endif()
 if(MSVC)
-    # The typed-test suite instantiates every case over 3 backends, which
-    # exceeds MSVC's default per-object COFF section limit on Debug builds.
-    target_compile_options(SerializationCxxTests PRIVATE /bigobj)
+  # The typed-test suite instantiates every case over 3 backends, which exceeds
+  # MSVC's default per-object COFF section limit on Debug builds.
+  target_compile_options(SerializationCxxTests PRIVATE /bigobj)
 endif()
 # coverage-tool's Clang backend looks for the test binary under bin/ (and
-# bin/<Config> on multi-config generators) to pair with libSerialization.*
-# — see coverage.toml.
+# bin/<Config> on multi-config generators) to pair with libSerialization.* — see
+# coverage.toml.
 set_target_properties(
-    SerializationCxxTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<CONFIG>"
+  SerializationCxxTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                   "${CMAKE_BINARY_DIR}/bin/$<CONFIG>"
 )
 include(GoogleTest)
 gtest_discover_tests(SerializationCxxTests DISCOVERY_MODE PRE_TEST)

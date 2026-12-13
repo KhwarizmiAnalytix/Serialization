@@ -244,7 +244,7 @@ def parse_options(arguments: list[str], bazel: bool = False):
     return options, remaining
 
 
-def validate_legacy(tokens, flags_factory, parser):
+def validate_legacy(tokens, flags_factory, parser) -> None:
     """Reject misspelled actions rather than silently ignoring them."""
     flags = flags_factory([])
     allowed = set(

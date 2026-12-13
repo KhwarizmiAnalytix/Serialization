@@ -23,27 +23,22 @@ class Model
 }  // namespace external
 namespace serialization
 {
-template <>
-struct archive_traits<external::Writer>
+template <> struct archive_traits<external::Writer>
 {
     static void write_scalar(external::Writer& a, int value) { a.values.push_back(value); }
-    template <class F>
-    static void write_object(external::Writer& a, const object_header&, F&& body)
+    template <class F> static void write_object(external::Writer& a, const object_header&, F&& body)
     {
         body(a);
     }
-    template <class F>
-    static void write_field(external::Writer& a, field_key, F&& body)
+    template <class F> static void write_field(external::Writer& a, field_key, F&& body)
     {
         body(a);
     }
-    template <class F>
-    static void write_sequence(external::Writer& a, std::size_t, F&& body)
+    template <class F> static void write_sequence(external::Writer& a, std::size_t, F&& body)
     {
         body(a);
     }
-    template <class F>
-    static void write_element(external::Writer& a, std::size_t, F&& body)
+    template <class F> static void write_element(external::Writer& a, std::size_t, F&& body)
     {
         body(a);
     }
@@ -56,11 +51,9 @@ struct archive_traits<external::Writer>
         }
     }
 };
-template <>
-struct type_codec<external::Number>
+template <> struct type_codec<external::Number>
 {
-    template <class A, class C>
-    static void save(A& a, const external::Number& n, C& context)
+    template <class A, class C> static void save(A& a, const external::Number& n, C& context)
     {
         context.save(a, n.value);
     }
@@ -69,13 +62,11 @@ struct type_codec<external::Number>
 // This supplies generated-format metadata by hand; it does not claim to test an AST generator.
 namespace serialization::generated
 {
-template <>
-struct metadata<test_support::Record>
+template <> struct metadata<test_support::Record>
 {
     static constexpr auto properties()
     {
-        return std::make_tuple(
-            reflection(&test_support::Record::number_, "number_"),
+        return std::make_tuple(reflection(&test_support::Record::number_, "number_"),
             reflection(&test_support::Record::text_, "text_"));
     }
 };
@@ -269,7 +260,6 @@ TEST(XmlProtocol, RejectsInvalidNumbersAndUnsupportedNul)
     int  value  = 0;
     test_support::expect_error(
         serialization::error_code::invalid_value, [&] { codec.load(reader, value); });
-    test_support::expect_error(
-        serialization::error_code::invalid_value,
+    test_support::expect_error(serialization::error_code::invalid_value,
         [&] { codec.save(writer, std::string{"a\0b", 3}); });
 }

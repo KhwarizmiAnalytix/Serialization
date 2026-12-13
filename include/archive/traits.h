@@ -9,8 +9,7 @@
 
 namespace serialization
 {
-template <class Archive>
-struct archive_traits;
+template <class Archive> struct archive_traits;
 
 // NOLINTNEXTLINE(performance-enum-size): retain the public enum's existing int ABI.
 enum class field_presence
@@ -47,8 +46,7 @@ namespace protocol_detail
 {
 struct body
 {
-    template <class... T>
-    void operator()(T&&...) const;
+    template <class... T> void operator()(T&&...) const;
 };
 }  // namespace protocol_detail
 

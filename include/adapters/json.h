@@ -41,8 +41,7 @@ inline const adapters::json& json_member(const adapters::json& node, const char*
     }
     return *it;
 }
-template <class T>
-void json_scalar(const adapters::json& node, T& value)
+template <class T> void json_scalar(const adapters::json& node, T& value)
 {
     if constexpr (std::is_same_v<T, bool>)
     {
@@ -77,8 +76,7 @@ void json_scalar(const adapters::json& node, T& value)
 
 namespace serialization
 {
-template <>
-struct archive_traits<adapters::json_writer>
+template <> struct archive_traits<adapters::json_writer>
 {
     using A    = adapters::json_writer;
     using json = adapters::json;
@@ -95,38 +93,32 @@ struct archive_traits<adapters::json_writer>
             a.node = value;
         }
     }
-    static void write_scalar(A& a, const std::string& value) { a.node = value; }
-    template <class F>
-    static void write_object(A& a, const object_header& h, F&& body)
+    static void                    write_scalar(A& a, const std::string& value) { a.node = value; }
+    template <class F> static void write_object(A& a, const object_header& h, F&& body)
     {
         a.node = json{{"$type", h.type_id}, {"$version", h.version}, {"$fields", json::object()}};
         A fields{a.node["$fields"]};
         body(fields);
     }
-    template <class F>
-    static void write_field(A& a, field_key key, F&& body)
+    template <class F> static void write_field(A& a, field_key key, F&& body)
     {
         A child{a.node[std::string(key.name)]};
         body(child);
     }
-    template <class F>
-    static void write_sequence(A& a, std::size_t, F&& body)
+    template <class F> static void write_sequence(A& a, std::size_t, F&& body)
     {
         a.node = json::array();
         body(a);
     }
-    template <class F>
-    static void write_element(A& a, std::size_t, F&& body)
+    template <class F> static void write_element(A& a, std::size_t, F&& body)
     {
         a.node.push_back(nullptr);
         A child{a.node.back()};
         body(child);
     }
-    template <class F>
-    static void write_tagged(A& a, const tagged_header& h, F&& body)
+    template <class F> static void write_tagged(A& a, const tagged_header& h, F&& body)
     {
-        a.node = json{
-            {"$kind", static_cast<unsigned>(h.kind)},
+        a.node = json{{"$kind", static_cast<unsigned>(h.kind)},
             {"$present", h.present},
             {"$index", h.index},
             {"$type", h.type_id}};
@@ -138,8 +130,7 @@ struct archive_traits<adapters::json_writer>
     }
 };
 
-template <>
-struct archive_traits<adapters::json_reader>
+template <> struct archive_traits<adapters::json_reader>
 {
     using A = adapters::json_reader;
     template <class T>
@@ -148,8 +139,7 @@ struct archive_traits<adapters::json_reader>
     {
         adapter_detail::json_scalar(a.node, value);
     }
-    template <class F>
-    static void read_object(A& a, const object_header&, F&& body)
+    template <class F> static void read_object(A& a, const object_header&, F&& body)
     {
         object_header h;
         adapter_detail::json_scalar(adapter_detail::json_member(a.node, "$type"), h.type_id);
@@ -160,8 +150,7 @@ struct archive_traits<adapters::json_reader>
         A scope{fields};
         body(scope, h);
     }
-    template <class F>
-    static field_presence read_field(A& a, field_key key, F&& body)
+    template <class F> static field_presence read_field(A& a, field_key key, F&& body)
     {
         auto it = a.node.find(std::string(key.name));
         if (it == a.node.end())
@@ -172,21 +161,18 @@ struct archive_traits<adapters::json_reader>
         body(child);
         return field_presence::present;
     }
-    template <class F>
-    static void read_sequence(A& a, F&& body)
+    template <class F> static void read_sequence(A& a, F&& body)
     {
         adapter_detail::require_json(a.node.is_array(), "Expected JSON sequence");
         body(a, a.node.size());
     }
-    template <class F>
-    static void read_element(A& a, std::size_t index, F&& body)
+    template <class F> static void read_element(A& a, std::size_t index, F&& body)
     {
         adapter_detail::require_json(index < a.node.size(), "JSON sequence index out of range");
         A child{a.node[index]};
         body(child);
     }
-    template <class F>
-    static void read_tagged(A& a, tag_kind expected, F&& body)
+    template <class F> static void read_tagged(A& a, tag_kind expected, F&& body)
     {
         unsigned      kind;
         tagged_header h;

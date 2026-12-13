@@ -9,8 +9,7 @@
 
 namespace serialization::adapter_detail
 {
-template <class To, class From>
-To checked_integer(From value)
+template <class To, class From> To checked_integer(From value)
 {
     static_assert(std::is_integral_v<To> && std::is_integral_v<From>);
     bool valid;
@@ -47,8 +46,7 @@ To checked_integer(From value)
     return static_cast<To>(value);
 }
 
-template <class To, class From>
-To checked_float(From value)
+template <class To, class From> To checked_float(From value)
 {
     const auto wide = static_cast<long double>(value);
     if (!std::isfinite(wide) || wide < std::numeric_limits<To>::lowest() ||

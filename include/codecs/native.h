@@ -37,8 +37,7 @@ namespace serialization
  * Prefer SERIALIZATION_NATIVE_CAST / SERIALIZATION_NATIVE_STRING at global
  * scope instead of writing the specialization by hand.
  */
-template <typename T>
-struct native_serializable : std::false_type
+template <typename T> struct native_serializable : std::false_type
 {
 };
 
@@ -51,18 +50,15 @@ concept NativeSerializable = is_native_serializable_v<T>;
 namespace detail
 {
 // Keep domain-to-wire conversion independent of the archive representation.
-template <NativeSerializable T>
-decltype(auto) native_to_wire(const T& value)
+template <NativeSerializable T> decltype(auto) native_to_wire(const T& value)
 {
     using codec = native_serializable<std::remove_cv_t<T>>;
-    static_assert(
-        !is_native_serializable_v<typename codec::wire_type>,
+    static_assert(!is_native_serializable_v<typename codec::wire_type>,
         "native_serializable wire_type must be a library primitive");
     return codec::to_wire(value);
 }
 
-template <NativeSerializable T, typename Read>
-void load_native_value(T& value, Read&& read)
+template <NativeSerializable T, typename Read> void load_native_value(T& value, Read&& read)
 {
     using codec = native_serializable<std::remove_cv_t<T>>;
     typename codec::wire_type wire{};
@@ -79,23 +75,22 @@ void load_native_value(T& value, Read&& read)
  *
  *   SERIALIZATION_NATIVE_CAST(quant::datetime, double);
  */
-#define SERIALIZATION_NATIVE_CAST(Type, WireType)                 \
-    namespace serialization                                       \
-    {                                                             \
-    template <>                                                   \
-    struct native_serializable<Type> : std::true_type             \
-    {                                                             \
-        using value_type = Type; \
-        using wire_type = WireType;                               \
-        static wire_type to_wire(const value_type& value)               \
-        {                                                         \
-            return static_cast<WireType>(value);                  \
-        }                                                         \
-        static void from_wire(value_type& value, const wire_type& wire) \
-        {                                                         \
-            value = value_type(wire);                                   \
-        }                                                         \
-    };                                                            \
+#define SERIALIZATION_NATIVE_CAST(Type, WireType)                                                  \
+    namespace serialization                                                                        \
+    {                                                                                              \
+    template <> struct native_serializable<Type> : std::true_type                                  \
+    {                                                                                              \
+        using value_type = Type;                                                                   \
+        using wire_type  = WireType;                                                               \
+        static wire_type to_wire(const value_type& value)                                          \
+        {                                                                                          \
+            return static_cast<WireType>(value);                                                   \
+        }                                                                                          \
+        static void from_wire(value_type& value, const wire_type& wire)                            \
+        {                                                                                          \
+            value = value_type(wire);                                                              \
+        }                                                                                          \
+    };                                                                                             \
     }
 
 /**
@@ -103,21 +98,20 @@ void load_native_value(T& value, Read&& read)
  *
  *   SERIALIZATION_NATIVE_STRING(quant::tenor);
  */
-#define SERIALIZATION_NATIVE_STRING(Type)                           \
-    namespace serialization                                         \
-    {                                                               \
-    template <>                                                     \
-    struct native_serializable<Type> : std::true_type               \
-    {                                                               \
-        using value_type = Type; \
-        using wire_type = std::string;                              \
-        static std::string to_wire(const value_type& value)               \
-        {                                                           \
-            return value.to_string();                               \
-        }                                                           \
-        static void from_wire(value_type& value, const std::string& wire) \
-        {                                                           \
-            value = value_type(wire);                                     \
-        }                                                           \
-    };                                                              \
+#define SERIALIZATION_NATIVE_STRING(Type)                                                          \
+    namespace serialization                                                                        \
+    {                                                                                              \
+    template <> struct native_serializable<Type> : std::true_type                                  \
+    {                                                                                              \
+        using value_type = Type;                                                                   \
+        using wire_type  = std::string;                                                            \
+        static std::string to_wire(const value_type& value)                                        \
+        {                                                                                          \
+            return value.to_string();                                                              \
+        }                                                                                          \
+        static void from_wire(value_type& value, const std::string& wire)                          \
+        {                                                                                          \
+            value = value_type(wire);                                                              \
+        }                                                                                          \
+    };                                                                                             \
     }

@@ -61,7 +61,7 @@ DEBUG_FLAG = False
 class ErrorLogger:
     """Centralized error logging system for comprehensive error tracking."""
 
-    def __init__(self, log_dir: str = "logs"):
+    def __init__(self, log_dir: str = "logs") -> None:
         self.log_dir = Path(log_dir)
         self.log_dir.mkdir(exist_ok=True)
         self.log_file = (
@@ -76,7 +76,7 @@ class ErrorLogger:
         error_output: str,
         context: str = "",
         suggestions: Optional[list[str]] = None,
-    ):
+    ) -> None:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.errors.append(
             {
@@ -110,10 +110,10 @@ class ErrorLogger:
 class SummaryReporter:
     """Generate and display summary reports for various analysis tools."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.reports = {}
 
-    def add_cppcheck_report(self, log_file: str, exit_code: int):
+    def add_cppcheck_report(self, log_file: str, exit_code: int) -> None:
         if not os.path.exists(log_file):
             self.reports["cppcheck"] = {
                 "status": "not_run",
@@ -144,7 +144,7 @@ class SummaryReporter:
                 "message": f"Failed to parse cppcheck results: {e}",
             }
 
-    def add_valgrind_report(self, build_path: str, exit_code: int):
+    def add_valgrind_report(self, build_path: str, exit_code: int) -> None:
         valgrind_logs = glob.glob(
             os.path.join(build_path, "Testing", "Temporary", "MemoryChecker.*.log")
         )
@@ -183,7 +183,7 @@ class SummaryReporter:
                 "message": f"Failed to parse valgrind results: {e}",
             }
 
-    def add_coverage_report(self, build_path: str, exit_code: int):
+    def add_coverage_report(self, build_path: str, exit_code: int) -> None:
         """Parse the coverage-tool JSON report and extract summary metrics."""
         import json
 
@@ -252,7 +252,7 @@ class SummaryReporter:
                 "message": f"Failed to parse coverage results: {e}",
             }
 
-    def display_summary(self):
+    def display_summary(self) -> None:
         if not self.reports:
             return
         print_status("\n" + "=" * 80, "INFO")
@@ -262,7 +262,7 @@ class SummaryReporter:
             self._display_tool_summary(tool, report)
         print_status("=" * 80, "INFO")
 
-    def _display_tool_summary(self, tool: str, report: dict):
+    def _display_tool_summary(self, tool: str, report: dict) -> None:
         tool_name = tool.upper()
         if report["status"] == "not_run":
             print_status(f"{tool_name}: Not executed", "INFO")
@@ -416,7 +416,7 @@ def print_status(message: str, status: str = "INFO", end: str = "\n") -> None:
     print(f"{color}[{status}]{Style.RESET_ALL} {message}", end=end)
 
 
-def debug_print(message):
+def debug_print(message) -> None:
     if DEBUG_FLAG:
         print(message)
 
@@ -435,7 +435,7 @@ class SerializationFlags:
     OFF = "OFF"
     ON = "ON"
 
-    def __init__(self, arg_list):
+    def __init__(self, arg_list) -> None:
         self.requested_build_type = next(
             (
                 cli_helper.canonical_build_type(arg)
@@ -450,7 +450,7 @@ class SerializationFlags:
             self.__fill_option_flags(arg_list)
             self.__validate_flags()
 
-    def __initialize_flags(self):
+    def __initialize_flags(self) -> None:
         self.__key = [
             "icecc",
             "cache",
@@ -478,7 +478,7 @@ class SerializationFlags:
             "sanitizer types: address, undefined, thread, memory, leak",
         ]
 
-    def __build_cmake_flag(self):
+    def __build_cmake_flag(self) -> None:
         debug_print("Build cmake flag")
         self.__name = {
             "icecc": "SERIALIZATION_ENABLE_ICECC",
@@ -499,12 +499,12 @@ class SerializationFlags:
             }
         )
 
-    def __fill_option_flags(self, arg_list):
+    def __fill_option_flags(self, arg_list) -> None:
         debug_print("Fill option flags")
         self.__set_default_flags()
         self.__process_arg_list(arg_list)
 
-    def __set_default_flags(self):
+    def __set_default_flags(self) -> None:
         # Mirrors CMakeLists.txt's/cmake/*.cmake's option() defaults exactly.
         self.__value = dict.fromkeys(self.__key, self.OFF)
         self.__value.update(
@@ -515,7 +515,7 @@ class SerializationFlags:
         )
         self.__value.update({"sanitizer": "OFF", "sanitizer_enum": "address"})
 
-    def __process_arg_list(self, arg_list):
+    def __process_arg_list(self, arg_list) -> None:
         cache_type_list = ["none", "ccache", "sccache", "buildcache"]
 
         self.builder_suffix = ""
@@ -548,7 +548,7 @@ class SerializationFlags:
                 if arg not in ("test", "build"):
                     self.builder_suffix += f"_{arg}"
 
-    def __validate_flags(self):
+    def __validate_flags(self) -> None:
         if (
             self.__value.get("coverage") == self.ON
             and importlib.util.find_spec("coverage_tool") is None
@@ -599,7 +599,7 @@ class SerializationFlags:
         cmake_cmd_flags.append("-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
         return build_type
 
-    def helper(self):
+    def helper(self) -> None:
         for key, description in zip(self.__key, self.__description):
             print(f"{key:<20}{description}")
 
@@ -616,7 +616,7 @@ class SerializationFlags:
 class SerializationConfiguration:
     """Drives config/build/test/coverage for Serialization from parsed dotted-token args."""
 
-    def __init__(self, args_list):
+    def __init__(self, args_list) -> None:
         self.source_path = Path(__file__).resolve().parents[1]
         missing_deps = check_dependencies()
         if missing_deps:
@@ -644,7 +644,7 @@ class SerializationConfiguration:
         if self.__value["build_enum"] != "Release":
             self.__value["build_folder"] += "_" + self.__value["build_enum"].lower()
 
-    def __initialize_values(self):
+    def __initialize_values(self) -> None:
         default_cxx_compiler = "clang++"
         default_c_compiler = "clang"
         self.__value = {
@@ -664,11 +664,11 @@ class SerializationConfiguration:
         self.__compiler_user_specified = False
         print(f"================= {self.__value['system']} platform =================")
 
-    def __fill_compilation_flags(self, args_list):
+    def __fill_compilation_flags(self, args_list) -> None:
         for arg in args_list:
             self.__process_arg(arg)
 
-    def __process_arg(self, arg):
+    def __process_arg(self, arg) -> None:
         if arg == "ninja":
             self.__set_ninja_flags()
         elif arg == "xcode":
@@ -690,14 +690,14 @@ class SerializationConfiguration:
         elif arg in ["vv", "v"]:
             self.__set_verbose_flags()
 
-    def __set_ninja_flags(self):
+    def __set_ninja_flags(self) -> None:
         self.__value["cmake_generator"] = "Ninja"
         self.__value["builder"] = "ninja"
         self.__value["build_folder"] = (
             f"build_ninja{self.__serialization_flags.builder_suffix}"
         )
 
-    def __set_xcode_flags(self):
+    def __set_xcode_flags(self) -> None:
         if self.__value["system"] == "Darwin" and check_xcode_availability():
             self.__value["cmake_generator"] = "Xcode"
             self.__value["builder"] = "xcodebuild"
@@ -715,7 +715,7 @@ class SerializationConfiguration:
     def __is_clang_compiler(self, arg):
         return "clang" in arg and arg not in ["clang-cl", "clangtidy"]
 
-    def __set_clang_compiler(self, arg):
+    def __set_clang_compiler(self, arg) -> None:
         self.__value["cmake_c_compiler"] = f"-DCMAKE_C_COMPILER={arg}"
         self.__value["cmake_cxx_compiler"] = (
             f"-DCMAKE_CXX_COMPILER={arg.replace('clang', 'clang++')}"
@@ -725,7 +725,7 @@ class SerializationConfiguration:
     def __is_gcc_compiler(self, arg):
         return ("gcc" in arg or "g++" in arg) and arg not in ["cppcheck"]
 
-    def __set_gcc_compiler(self, arg):
+    def __set_gcc_compiler(self, arg) -> None:
         if "g++" in arg:
             self.__value["cmake_cxx_compiler"] = f"-DCMAKE_CXX_COMPILER={arg}"
             self.__value["cmake_c_compiler"] = (
@@ -744,7 +744,7 @@ class SerializationConfiguration:
             and self.__value["system"] == "Windows"
         )
 
-    def __set_visual_studio(self, arg):
+    def __set_visual_studio(self, arg) -> None:
         vs_versions = {
             "vs17": ("Visual Studio 15 2017 Win64", "build_vs17"),
             "vs19": ("Visual Studio 16 2019", "build_vs19"),
@@ -760,11 +760,11 @@ class SerializationConfiguration:
             self.__value["cmake_cxx_compiler"] = ""
             self.__value["cmake_c_compiler"] = ""
 
-    def __set_verbose_flags(self):
+    def __set_verbose_flags(self) -> None:
         self.__value["arg_cmake_verbose"] = "--loglevel=VERBOSE"
         self.__value["verbosity"] = "-VV"
 
-    def config(self, source_path, build_path):
+    def config(self, source_path, build_path) -> Optional[int]:
         if self.__value["config"] != "config":
             return 0
         print_status("Configuring build...", "INFO")
@@ -798,7 +798,7 @@ class SerializationConfiguration:
             print_status(f"Configuration failed: {e}", "ERROR")
             sys.exit(1)
 
-    def build(self):
+    def build(self) -> Optional[int]:
         if self.__value["build"] != "build":
             return 0
         print_status("Building project...", "INFO")
@@ -877,7 +877,7 @@ class SerializationConfiguration:
             self.__shell_flag(),
         )
 
-    def coverage(self, source_path, build_path):
+    def coverage(self, source_path, build_path) -> int:
         if (
             self.__value["build"] != "build"
             or not self.__serialization_flags.is_coverage()
@@ -910,7 +910,7 @@ class SerializationConfiguration:
         print_status("Coverage collection failed", "ERROR")
         return 1
 
-    def __shell_flag(self):
+    def __shell_flag(self) -> bool:
         return False
 
     def move_to_build_folder(self):
@@ -944,7 +944,7 @@ def parse_args(args):
     return processed_args
 
 
-def main():
+def main() -> None:
     """Parse CLI args and drive config/build/test/coverage, or print --help."""
     forwarded = cli_helper.dispatch(
         sys.argv[1:],

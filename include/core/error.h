@@ -25,10 +25,8 @@ class serialization_error : public std::runtime_error
 {
 public:
     serialization_error(error_code code, std::string message, std::string path = {})
-        : std::runtime_error(path.empty() ? message : path + ": " + message),
-          code_(code),
-          message_(std::move(message)),
-          path_(std::move(path))
+        : std::runtime_error(path.empty() ? message : path + ": " + message), code_(code),
+          message_(std::move(message)), path_(std::move(path))
     {
     }
 

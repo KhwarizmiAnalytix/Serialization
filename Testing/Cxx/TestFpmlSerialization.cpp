@@ -111,19 +111,16 @@ class CalculationPeriodDates
 {
 public:
     CalculationPeriodDates() = default;
-    CalculationPeriodDates(
-        std::string     id,
-        AdjustableDate  effective_date,
-        AdjustableDate  termination_date,
-        DateAdjustments adjustments,
-        Frequency       frequency,
-        int             roll_convention)
-        : id_(std::move(id)),
-          effective_date_(std::move(effective_date)),
+    CalculationPeriodDates(std::string id,
+        AdjustableDate                 effective_date,
+        AdjustableDate                 termination_date,
+        DateAdjustments                adjustments,
+        Frequency                      frequency,
+        int                            roll_convention)
+        : id_(std::move(id)), effective_date_(std::move(effective_date)),
           termination_date_(std::move(termination_date)),
           calculation_period_dates_adjustments_(std::move(adjustments)),
-          calculation_period_frequency_(std::move(frequency)),
-          roll_convention_(roll_convention)
+          calculation_period_frequency_(std::move(frequency)), roll_convention_(roll_convention)
     {
     }
 
@@ -131,8 +128,7 @@ public:
 
 protected:
     void initialize() {};
-    SERIALIZATION_MACRO(
-        CalculationPeriodDates,
+    SERIALIZATION_MACRO(CalculationPeriodDates,
         id_,
         effective_date_,
         termination_date_,
@@ -156,22 +152,19 @@ class PaymentDates
 {
 public:
     PaymentDates() = default;
-    PaymentDates(
-        std::string     calc_period_ref,
-        Frequency       frequency,
-        std::string     pay_relative_to,
-        DateAdjustments adjustments)
+    PaymentDates(std::string calc_period_ref,
+        Frequency            frequency,
+        std::string          pay_relative_to,
+        DateAdjustments      adjustments)
         : calculation_period_dates_reference_(std::move(calc_period_ref)),
-          payment_frequency_(std::move(frequency)),
-          pay_relative_to_(std::move(pay_relative_to)),
+          payment_frequency_(std::move(frequency)), pay_relative_to_(std::move(pay_relative_to)),
           payment_dates_adjustments_(std::move(adjustments))
     {
     }
 
 protected:
     void initialize() {};
-    SERIALIZATION_MACRO(
-        PaymentDates,
+    SERIALIZATION_MACRO(PaymentDates,
         calculation_period_dates_reference_,
         payment_frequency_,
         pay_relative_to_,
@@ -191,26 +184,21 @@ class FixingDates
 {
 public:
     FixingDates() = default;
-    FixingDates(
-        int                             period_multiplier,
+    FixingDates(int                     period_multiplier,
         std::string                     period,
         std::string                     day_type,
         std::string                     convention,
         const std::vector<std::string>& centers,
         std::string                     date_relative_to)
-        : period_multiplier_(period_multiplier),
-          period_(std::move(period)),
-          day_type_(std::move(day_type)),
-          business_day_convention_(std::move(convention)),
-          business_centers_(centers),
-          date_relative_to_(std::move(date_relative_to))
+        : period_multiplier_(period_multiplier), period_(std::move(period)),
+          day_type_(std::move(day_type)), business_day_convention_(std::move(convention)),
+          business_centers_(centers), date_relative_to_(std::move(date_relative_to))
     {
     }
 
 protected:
     void initialize() {};
-    SERIALIZATION_MACRO(
-        FixingDates,
+    SERIALIZATION_MACRO(FixingDates,
         period_multiplier_,
         period_,
         day_type_,
@@ -230,17 +218,14 @@ class ResetDates
 {
 public:
     ResetDates() = default;
-    ResetDates(
-        std::string     id,
-        std::string     calc_period_ref,
-        std::string     reset_relative_to,
-        FixingDates     fixing_dates,
-        Frequency       reset_frequency,
-        DateAdjustments adjustments)
-        : id_(std::move(id)),
-          calculation_period_dates_reference_(std::move(calc_period_ref)),
-          reset_relative_to_(std::move(reset_relative_to)),
-          fixing_dates_(std::move(fixing_dates)),
+    ResetDates(std::string id,
+        std::string        calc_period_ref,
+        std::string        reset_relative_to,
+        FixingDates        fixing_dates,
+        Frequency          reset_frequency,
+        DateAdjustments    adjustments)
+        : id_(std::move(id)), calculation_period_dates_reference_(std::move(calc_period_ref)),
+          reset_relative_to_(std::move(reset_relative_to)), fixing_dates_(std::move(fixing_dates)),
           reset_frequency_(std::move(reset_frequency)),
           reset_dates_adjustments_(std::move(adjustments))
     {
@@ -250,8 +235,7 @@ public:
 
 protected:
     void initialize() {};
-    SERIALIZATION_MACRO(
-        ResetDates,
+    SERIALIZATION_MACRO(ResetDates,
         id_,
         calculation_period_dates_reference_,
         reset_relative_to_,
@@ -325,15 +309,13 @@ public:
     FloatingRateCalculation() = default;
     FloatingRateCalculation(std::string floating_rate_index, Frequency index_tenor, double spread)
         : floating_rate_index_(std::move(floating_rate_index)),
-          index_tenor_(std::move(index_tenor)),
-          spread_schedule_initial_value_(spread)
+          index_tenor_(std::move(index_tenor)), spread_schedule_initial_value_(spread)
     {
     }
 
 protected:
     void initialize() {};
-    SERIALIZATION_MACRO(
-        FloatingRateCalculation,
+    SERIALIZATION_MACRO(FloatingRateCalculation,
         floating_rate_index_,
         index_tenor_,
         spread_schedule_initial_value_);
@@ -348,8 +330,7 @@ class FixedCalculation
 public:
     FixedCalculation() = default;
     FixedCalculation(NotionalSchedule notional, FixedRateSchedule rate, std::string day_count)
-        : notional_schedule_(std::move(notional)),
-          fixed_rate_schedule_(rate),
+        : notional_schedule_(std::move(notional)), fixed_rate_schedule_(rate),
           day_count_fraction_(std::move(day_count))
     {
     }
@@ -409,40 +390,33 @@ public:
     SwapStream() = default;
 
     // Constructor for fixed leg
-    SwapStream(
-        std::string             id,
+    SwapStream(std::string      id,
         std::string             payer_ref,
         std::string             receiver_ref,
         CalculationPeriodDates  calc_period_dates,
         PaymentDates            payment_dates,
         CalculationPeriodAmount calc_amount)
-        : id_(std::move(id)),
-          payer_party_reference_(std::move(payer_ref)),
+        : id_(std::move(id)), payer_party_reference_(std::move(payer_ref)),
           receiver_party_reference_(std::move(receiver_ref)),
           calculation_period_dates_(std::move(calc_period_dates)),
           payment_dates_(std::move(payment_dates)),
-          calculation_period_amount_(std::move(calc_amount)),
-          has_reset_dates_(false)
+          calculation_period_amount_(std::move(calc_amount)), has_reset_dates_(false)
     {
     }
 
     // Constructor for floating leg (with reset dates)
-    SwapStream(
-        std::string             id,
+    SwapStream(std::string      id,
         std::string             payer_ref,
         std::string             receiver_ref,
         CalculationPeriodDates  calc_period_dates,
         PaymentDates            payment_dates,
         ResetDates              reset_dates,
         CalculationPeriodAmount calc_amount)
-        : id_(std::move(id)),
-          payer_party_reference_(std::move(payer_ref)),
+        : id_(std::move(id)), payer_party_reference_(std::move(payer_ref)),
           receiver_party_reference_(std::move(receiver_ref)),
           calculation_period_dates_(std::move(calc_period_dates)),
-          payment_dates_(std::move(payment_dates)),
-          reset_dates_(std::move(reset_dates)),
-          calculation_period_amount_(std::move(calc_amount)),
-          has_reset_dates_(true)
+          payment_dates_(std::move(payment_dates)), reset_dates_(std::move(reset_dates)),
+          calculation_period_amount_(std::move(calc_amount)), has_reset_dates_(true)
     {
     }
 
@@ -450,8 +424,7 @@ public:
 
 protected:
     void initialize() {};
-    SERIALIZATION_MACRO(
-        SwapStream,
+    SERIALIZATION_MACRO(SwapStream,
         id_,
         payer_party_reference_,
         receiver_party_reference_,
@@ -480,8 +453,7 @@ class PartyTradeIdentifier
 public:
     PartyTradeIdentifier() = default;
     PartyTradeIdentifier(std::string party_ref, std::string trade_id, std::string scheme)
-        : party_reference_(std::move(party_ref)),
-          trade_id_(std::move(trade_id)),
+        : party_reference_(std::move(party_ref)), trade_id_(std::move(trade_id)),
           trade_id_scheme_(std::move(scheme))
     {
     }
@@ -563,15 +535,12 @@ class Header
 {
 public:
     Header() = default;
-    Header(
-        MessageId   message_id,
-        std::string sent_by,
-        std::string send_to,
-        std::string creation_timestamp)
-        : message_id_(std::move(message_id)),
-          sent_by_(std::move(sent_by)),
-          send_to_(std::move(send_to)),
-          creation_timestamp_(std::move(creation_timestamp))
+    Header(MessageId message_id,
+        std::string  sent_by,
+        std::string  send_to,
+        std::string  creation_timestamp)
+        : message_id_(std::move(message_id)), sent_by_(std::move(sent_by)),
+          send_to_(std::move(send_to)), creation_timestamp_(std::move(creation_timestamp))
     {
     }
 
@@ -589,9 +558,7 @@ class Party
 public:
     Party() = default;
     Party(std::string id, std::string party_id, std::string scheme, std::string name)
-        : id_(std::move(id)),
-          party_id_(std::move(party_id)),
-          party_id_scheme_(std::move(scheme)),
+        : id_(std::move(id)), party_id_(std::move(party_id)), party_id_scheme_(std::move(scheme)),
           party_name_(std::move(name))
     {
     }
@@ -617,19 +584,15 @@ class test_fpml_swap
 public:
     test_fpml_swap() = default;
 
-    test_fpml_swap(
-        Header             header,
+    test_fpml_swap(Header  header,
         bool               is_correction,
         std::string        correlation_id,
         int                sequence_number,
         Trade              trade,
         std::vector<Party> parties)
-        : header_(std::move(header)),
-          is_correction_(is_correction),
-          correlation_id_(std::move(correlation_id)),
-          sequence_number_(sequence_number),
-          trade_(std::move(trade)),
-          parties_(std::move(parties))
+        : header_(std::move(header)), is_correction_(is_correction),
+          correlation_id_(std::move(correlation_id)), sequence_number_(sequence_number),
+          trade_(std::move(trade)), parties_(std::move(parties))
     {
     }
 
@@ -639,8 +602,7 @@ public:
 
 protected:
     void initialize() {};
-    SERIALIZATION_MACRO(
-        test_fpml_swap,
+    SERIALIZATION_MACRO(test_fpml_swap,
         header_,
         is_correction_,
         correlation_id_,
@@ -758,16 +720,14 @@ TEST_F(FpmlSerializationTest, FpmlSwapCreationAndSerialization)
     test::TradeHeader trade_header(std::move(trade_identifiers), "2024-12-13");
 
     // Fixed Leg
-    test::CalculationPeriodDates fixed_calc_dates(
-        "fixedCalcPeriodDates",
+    test::CalculationPeriodDates fixed_calc_dates("fixedCalcPeriodDates",
         test::AdjustableDate("2024-12-17", "MODFOLLOWING", {"USNY", "GBLO"}),
         test::AdjustableDate("2029-12-17", "MODFOLLOWING", {"USNY", "GBLO"}),
         test::DateAdjustments("MODFOLLOWING", {"USNY", "GBLO"}),
         test::Frequency(6, "M"),
         17);
 
-    test::PaymentDates fixed_payment_dates(
-        "fixedCalcPeriodDates",
+    test::PaymentDates fixed_payment_dates("fixedCalcPeriodDates",
         test::Frequency(6, "M"),
         "CalculationPeriodEndDate",
         test::DateAdjustments("MODFOLLOWING", {"USNY", "GBLO"}));
@@ -776,8 +736,7 @@ TEST_F(FpmlSerializationTest, FpmlSwapCreationAndSerialization)
     test::FixedCalculation     fixed_calc(
         test::NotionalSchedule(notional), test::FixedRateSchedule(0.0425), "30/360");
 
-    test::SwapStream fixed_leg(
-        "fixedLeg",
+    test::SwapStream fixed_leg("fixedLeg",
         "party1",
         "party2",
         std::move(fixed_calc_dates),
@@ -785,24 +744,21 @@ TEST_F(FpmlSerializationTest, FpmlSwapCreationAndSerialization)
         test::CalculationPeriodAmount(std::move(fixed_calc)));
 
     // Floating Leg
-    test::CalculationPeriodDates floating_calc_dates(
-        "floatingCalcPeriodDates",
+    test::CalculationPeriodDates floating_calc_dates("floatingCalcPeriodDates",
         test::AdjustableDate("2024-12-17", "MODFOLLOWING", {"USNY", "GBLO"}),
         test::AdjustableDate("2029-12-17", "MODFOLLOWING", {"USNY", "GBLO"}),
         test::DateAdjustments("MODFOLLOWING", {"USNY", "GBLO"}),
         test::Frequency(3, "M"),
         17);
 
-    test::PaymentDates floating_payment_dates(
-        "floatingCalcPeriodDates",
+    test::PaymentDates floating_payment_dates("floatingCalcPeriodDates",
         test::Frequency(3, "M"),
         "CalculationPeriodEndDate",
         test::DateAdjustments("MODFOLLOWING", {"USNY", "GBLO"}));
 
     test::FixingDates fixing_dates(-2, "D", "Business", "NONE", {"GBLO"}, "resetDates");
 
-    test::ResetDates reset_dates(
-        "resetDates",
+    test::ResetDates reset_dates("resetDates",
         "floatingCalcPeriodDates",
         "CalculationPeriodStartDate",
         std::move(fixing_dates),
@@ -810,13 +766,11 @@ TEST_F(FpmlSerializationTest, FpmlSwapCreationAndSerialization)
         test::DateAdjustments("MODFOLLOWING", {"USNY", "GBLO"}));
 
     test::NotionalStepSchedule floating_notional(10000000.00, "USD");
-    test::FloatingCalculation  floating_calc(
-        test::NotionalSchedule(floating_notional),
+    test::FloatingCalculation  floating_calc(test::NotionalSchedule(floating_notional),
         test::FloatingRateCalculation("USD-LIBOR-BBA", test::Frequency(3, "M"), 0.0000),
         "ACT/360");
 
-    test::SwapStream floating_leg(
-        "floatingLeg",
+    test::SwapStream floating_leg("floatingLeg",
         "party2",
         "party1",
         std::move(floating_calc_dates),
@@ -835,13 +789,11 @@ TEST_F(FpmlSerializationTest, FpmlSwapCreationAndSerialization)
 
     // Create Parties
     std::vector<test::Party> parties;
-    parties.emplace_back(
-        "party1",
+    parties.emplace_back("party1",
         "BANKXYZ123456789012",
         "http://www.fpml.org/coding-scheme/external/iso17442",
         "Bank XYZ");
-    parties.emplace_back(
-        "party2",
+    parties.emplace_back("party2",
         "CLIENTABC12345678901",
         "http://www.fpml.org/coding-scheme/external/iso17442",
         "Client ABC Corporation");

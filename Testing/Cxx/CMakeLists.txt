@@ -14,7 +14,9 @@ target_link_libraries(
           GTest::gtest_main
 )
 if(SERIALIZATION_ENABLE_CLANGTIDY)
-  xsigma_target_clang_tidy(SerializationCxxTests OFF)
+  xsigma_target_clang_tidy(
+    SerializationCxxTests ${SERIALIZATION_ENABLE_FIX}
+  )
 endif()
 if(MSVC)
   # The typed-test suite instantiates every case over 5 backends, which exceeds

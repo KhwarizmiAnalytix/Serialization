@@ -6,6 +6,9 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 # instrumentation on every target, and spell.cmake requires codespell.
 option(SERIALIZATION_ENABLE_COVERAGE "Enable coverage instrumentation" OFF)
 option(SERIALIZATION_ENABLE_SPELL "Run codespell during the build" OFF)
+# clang_tidy.cmake fails the configure step when clang-tidy is not installed.
+option(SERIALIZATION_ENABLE_CLANGTIDY "Run clang-tidy during the build" OFF)
+option(SERIALIZATION_ENABLE_FIX "Let clang-tidy rewrite sources" OFF)
 option(SERIALIZATION_ENABLE_SANITIZER
        "Build with runtime sanitizers (Clang/GCC only)" OFF
 )
@@ -21,7 +24,9 @@ mark_as_advanced(
   SERIALIZATION_ENABLE_SANITIZER SERIALIZATION_SANITIZER_TYPE
 )
 include(cache)
-include(clang_tidy)
+if(SERIALIZATION_ENABLE_CLANGTIDY)
+  include(clang_tidy)
+endif()
 if(SERIALIZATION_ENABLE_COVERAGE)
   include(coverage)
 endif()
@@ -191,11 +196,16 @@ endif()
 if(SERIALIZATION_BUILD_TESTING)
   enable_testing()
   include(FetchContent)
+  if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+  endif()
   FetchContent_Declare(
     googletest
     URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
   )
   set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  # GoogleTest is only a test dependency; keep it out of `cmake --install`.
+  set(INSTALL_GTEST OFF CACHE BOOL "")
   FetchContent_MakeAvailable(googletest)
   add_subdirectory(Testing/Cxx)
 endif()

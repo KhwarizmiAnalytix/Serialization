@@ -18,8 +18,7 @@ discarding unrelated user changes. Scale the checks to what changed.
    supported configurations and explain any platform/toolchain blocker.
 3. **Lint and analysis.** Inspect `.lintrunner.toml`, `pyproject.toml`, and
    CI where present. Run configured checks for touched files; when using
-   lintrunner, compare against this repository's actual base branch (which
-   can be `master`, not `main`). Use the clang-tidy skill for applicable
+   lintrunner, compare against this repository's actual base branch (`main`). Use the clang-tidy skill for applicable
    C++ changes. Scope automatic fixes and review their diff.
 4. **Review.** Check names, API/exception contracts, ownership, portability,
    dependency boundaries, and test registration against local rules. Use

@@ -170,6 +170,9 @@ serialization::adapters::binary_writer writer(bytes);
 serialization::adapters::binary_reader reader(bytes);
 ```
 
+XML parsers turn `\r\n` and `\r` into `\n`. If your strings contain carriage
+returns, load the document with `pugi::parse_default & ~pugi::parse_eol`.
+
 The binary format is a fixed little-endian encoding with an `SRL1` magic
 header; it is portable across machines of either endianness (values are
 byte-swapped as needed on read) but is not meant to be human-readable or

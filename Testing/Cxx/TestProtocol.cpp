@@ -249,6 +249,63 @@ TEST(XmlProtocol, ReadsDoNotMutateAndMissingFieldsHavePaths)
     document.save(missing_after);
     EXPECT_EQ(missing_before.str(), missing_after.str());
 }
+TEST(XmlProtocol, WhitespaceSurvivesSavingToText)
+{
+    const std::vector<std::string> value{"", " ", " \t\n", " padded ", "\nline\n", "]]>"};
+    const std::vector<std::string> returns{"\r", " \r\n ", "line\r\n"};
+    const auto                     through_text =
+        [](const std::vector<std::string>& strings, unsigned int format, unsigned int parse)
+    {
+        test_support::Xml::Storage document;
+        auto                       writer = test_support::Xml::writer(document);
+        serialization::serializer  codec;
+        codec.save(writer, strings);
+        std::stringstream text;
+        document.save(text, "\t", format);
+        test_support::Xml::Storage parsed;
+        EXPECT_TRUE(parsed.load(text, parse));
+        auto                     reader = test_support::Xml::reader(parsed);
+        std::vector<std::string> loaded;
+        codec.load(reader, loaded);
+        return loaded;
+    };
+    for (const unsigned int format : {pugi::format_default, pugi::format_raw})
+    {
+        EXPECT_EQ(through_text(value, format, pugi::parse_default), value);
+        // XML parsers turn a carriage return into a line feed unless told not to.
+        EXPECT_EQ(through_text(returns, format, pugi::parse_default),
+            (std::vector<std::string>{"\n", " \n ", "line\n"}));
+        EXPECT_EQ(through_text(returns, format, pugi::parse_default & ~pugi::parse_eol), returns);
+    }
+}
+TEST(XmlProtocol, SequenceElementsCanBeReadInAnyOrder)
+{
+    using traits = serialization::archive_traits<test_support::Xml::Reader>;
+    test_support::Xml::Storage document;
+    auto                       writer = test_support::Xml::writer(document);
+    serialization::serializer  codec;
+    codec.save(writer, std::vector<int>{10, 11, 12});
+    auto             reader = test_support::Xml::reader(document);
+    std::vector<int> loaded;
+    const auto       read = [&](test_support::Xml::Reader& a, std::size_t index)
+    {
+        traits::read_element(a,
+            index,
+            [&](test_support::Xml::Reader& child)
+            { traits::read_scalar(child, loaded.emplace_back()); });
+    };
+    traits::read_sequence(reader,
+        [&](test_support::Xml::Reader& a, std::size_t)
+        {
+            for (const std::size_t index : {2, 0, 0, 1, 2})
+            {
+                read(a, index);
+            }
+            test_support::expect_error(
+                serialization::error_code::invalid_value, [&] { read(a, 3); });
+        });
+    EXPECT_EQ(loaded, (std::vector<int>{12, 10, 10, 11, 12}));
+}
 TEST(XmlProtocol, RejectsInvalidNumbersAndUnsupportedNul)
 {
     test_support::Xml::Storage document;

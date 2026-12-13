@@ -1,6 +1,7 @@
 #pragma once
 
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <pugixml.hpp>
 #include <string>
@@ -19,6 +20,9 @@ struct xml_writer
 struct xml_reader
 {
     pugi::xml_node node;
+    // Sequence element read next, so that reading in order takes linear time.
+    pugi::xml_node next_item  = {};
+    std::size_t    next_index = 0;
 };
 }  // namespace serialization::adapters
 namespace serialization::adapter_detail
@@ -97,6 +101,12 @@ template <> struct archive_traits<adapters::xml_writer>
         adapter_detail::require_xml(
             value.find('\0') == std::string::npos, "XML cannot represent embedded NUL characters");
         adapter_detail::start_xml(a.node, "string");
+        // By default pugixml drops text that is only whitespace, but keeps CDATA.
+        if (!value.empty() && value.find_first_not_of(" \t\r\n") == std::string::npos)
+        {
+            a.node.append_child(pugi::node_cdata).set_value(value.c_str());
+            return;
+        }
         a.node.text().set(value.c_str());
     }
     template <class F> static void write_object(A& a, const object_header& h, F&& body)
@@ -226,17 +236,25 @@ template <> struct archive_traits<adapters::xml_reader>
         {
             throw serialization_error(error_code::size_mismatch, "XML sequence size mismatch");
         }
+        a.next_item  = a.node.child("item");
+        a.next_index = 0;
         body(a, count);
     }
     template <class F> static void read_element(A& a, std::size_t index, F&& body)
     {
-        auto item = a.node.child("item");
-        while (index-- && item)
+        if (index < a.next_index || !a.next_item)
         {
-            item = item.next_sibling("item");
+            a.next_item  = a.node.child("item");
+            a.next_index = 0;
         }
-        adapter_detail::require_xml(static_cast<bool>(item), "XML sequence index out of range");
-        A child{item};
+        while (a.next_index < index && a.next_item)
+        {
+            a.next_item = a.next_item.next_sibling("item");
+            ++a.next_index;
+        }
+        adapter_detail::require_xml(
+            static_cast<bool>(a.next_item), "XML sequence index out of range");
+        A child{a.next_item};
         body(child);
     }
     template <class F> static void read_tagged(A& a, tag_kind expected, F&& body)

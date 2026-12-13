@@ -1,0 +1,8 @@
+# Keep CMake build trees out of Bazel's wildcard package discovery: they hold
+# fetched GoogleTest sources whose BUILD files need undeclared repositories.
+# .bazelignore has no glob support, and setup.py names its trees build_<options>.
+ignore_directories([
+    "build-*",
+    "build_*",
+    "cmake-build-*",
+])

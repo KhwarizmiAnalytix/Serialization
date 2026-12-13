@@ -1,6 +1,6 @@
-# Keep WORKSPACE mode working alongside Bzlmod (same approach as XSigma,
-# Logging, LinearAlgebra).
-build --enable_workspace
+# Dependencies come from Bzlmod (MODULE.bazel) only. Do NOT set
+# --enable_workspace: with rules_cc 0.2.17 on Bazel 8 it makes Bazel report a
+# repo cycle at '@@cc_compatibility_proxy//:symbols.bzl' before building anything.
 
 # Auto-select the build:<os>/test:<os> blocks below for the host platform
 # (linux/macos/windows), so cross-platform flags don't need --config.

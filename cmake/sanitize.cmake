@@ -58,13 +58,19 @@ function(xsigma_configure_sanitizer module_name)
                          -fno-optimize-sibling-calls "-fsanitize=${_san_type}"
   )
 
-  if(_is_clang)
+  # UBSan otherwise reports an error and carries on, so the tests would pass.
+  list(APPEND _san_compile_flags -fno-sanitize-recover=all)
+
+  set(_san_ignore_template
+      "${PROJECT_SOURCE_DIR}/Scripts/suppressions/sanitizer_ignore.txt.in"
+  )
+  if(_is_clang AND EXISTS "${_san_ignore_template}")
     # Generate the suppression list once (idempotent across multiple module
     # calls)
     if(NOT _xsigma_sanitizer_blacklist_configured)
       configure_file(
-        "${PROJECT_SOURCE_DIR}/Scripts/suppressions/sanitizer_ignore.txt.in"
-        "${PROJECT_BINARY_DIR}/sanitizer_ignore.txt" @ONLY
+        "${_san_ignore_template}" "${PROJECT_BINARY_DIR}/sanitizer_ignore.txt"
+        @ONLY
       )
       set(_xsigma_sanitizer_blacklist_configured TRUE
           CACHE INTERNAL "Sanitizer blacklist already configured"

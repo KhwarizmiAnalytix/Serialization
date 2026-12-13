@@ -2,11 +2,38 @@ cmake_minimum_required(VERSION 3.20)
 project(Serialization VERSION 2.0.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+# Both modules act as soon as they are included: coverage.cmake forces -O0 and
+# instrumentation on every target, and spell.cmake requires codespell.
+option(SERIALIZATION_ENABLE_COVERAGE "Enable coverage instrumentation" OFF)
+option(SERIALIZATION_ENABLE_SPELL "Run codespell during the build" OFF)
+option(SERIALIZATION_ENABLE_SANITIZER
+       "Build with runtime sanitizers (Clang/GCC only)" OFF
+)
+set(SERIALIZATION_SANITIZER_TYPE "address"
+    CACHE STRING "Value of -fsanitize, such as address or address,undefined"
+)
+set_property(
+  CACHE SERIALIZATION_SANITIZER_TYPE PROPERTY STRINGS address undefined thread
+                                              memory leak
+)
+mark_as_advanced(
+  SERIALIZATION_ENABLE_COVERAGE SERIALIZATION_ENABLE_SPELL
+  SERIALIZATION_ENABLE_SANITIZER SERIALIZATION_SANITIZER_TYPE
+)
 include(cache)
 include(clang_tidy)
-include(coverage)
+if(SERIALIZATION_ENABLE_COVERAGE)
+  include(coverage)
+endif()
 include(sanitize)
-include(spell)
+if(SERIALIZATION_ENABLE_SANITIZER)
+  # Before any target, GoogleTest included, so that all of them are
+  # instrumented.
+  xsigma_configure_sanitizer(SERIALIZATION)
+endif()
+if(SERIALIZATION_ENABLE_SPELL)
+  include(spell)
+endif()
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 

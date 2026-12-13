@@ -78,6 +78,10 @@ Build options (all CMake `option()`s, default shown):
 | Option | Default | Controls |
 | --- | --- | --- |
 | `SERIALIZATION_BUILD_TESTING` | `ON` for a top-level build | Builds `SerializationCxxTests` (fetches GoogleTest) |
+| `SERIALIZATION_ENABLE_COVERAGE` | `OFF` | Coverage instrumentation, which also forces `-O0` |
+| `SERIALIZATION_ENABLE_SANITIZER` | `OFF` | Runtime sanitizers (Clang and GCC) |
+| `SERIALIZATION_SANITIZER_TYPE` | `address` | Sanitizers to enable, such as `undefined` or `address,undefined` |
+| `SERIALIZATION_ENABLE_SPELL` | `OFF` | Runs `codespell` during the build (must be installed) |
 
 ### Integrating into your project
 

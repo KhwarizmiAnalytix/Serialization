@@ -66,14 +66,14 @@ else()
 endif()
 set(_serialization_targets SerializationCore)
 
-# SerializationCore/Json/Xml/Binary are header-only (INTERFACE): the actual
-# serialization logic is templates instantiated directly into whatever consumes
-# it, so it has no .cpp of its own and produces no compiled artifact. This small
-# SHARED library exists so the project has one real, linkable entry point (a
-# runtime version() query) — and, as a side effect, a libSerialization.* that
-# coverage-tool's Clang/LLVM backend can pair with SerializationCxxTests (see
-# coverage.toml; it requires a real library file per module and won't instrument
-# a header-only target directly).
+# SerializationCore/Json/Xml/Binary/Delimited are header-only (INTERFACE): the
+# actual serialization logic is templates instantiated directly into whatever
+# consumes it, so it has no .cpp of its own and produces no compiled artifact.
+# This small SHARED library exists so the project has one real, linkable entry
+# point (a runtime version() query) — and, as a side effect, a
+# libSerialization.* that coverage-tool's Clang/LLVM backend can pair with
+# SerializationCxxTests (see coverage.toml; it requires a real library file per
+# module and won't instrument a header-only target directly).
 add_library(Serialization SHARED include/version.cpp)
 add_library(Serialization::Serialization ALIAS Serialization)
 target_link_libraries(Serialization PUBLIC SerializationCore)
@@ -142,6 +142,15 @@ set_target_properties(SerializationBinary PROPERTIES EXPORT_NAME Binary)
 target_link_libraries(SerializationBinary INTERFACE SerializationCore)
 list(APPEND _serialization_targets SerializationBinary)
 install(FILES include/adapters/binary.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters
+)
+
+add_library(SerializationDelimited INTERFACE)
+add_library(Serialization::Delimited ALIAS SerializationDelimited)
+set_target_properties(SerializationDelimited PROPERTIES EXPORT_NAME Delimited)
+target_link_libraries(SerializationDelimited INTERFACE SerializationCore)
+list(APPEND _serialization_targets SerializationDelimited)
+install(FILES include/adapters/delimited.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters
 )
 

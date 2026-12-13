@@ -8,6 +8,7 @@
 #   SerializationPugiXml(STATIC)                       -> SerializationPugiXml
 #   SerializationXml    (INTERFACE)                    -> SerializationXml
 #   SerializationBinary (INTERFACE)                    -> SerializationBinary
+#   SerializationDelimited (INTERFACE)                 -> SerializationDelimited
 #
 # Include root is the repository root; public headers live under include/
 # (e.g. "core/serializer.h", "adapters/json.h") and are resolved via each
@@ -29,7 +30,7 @@ package(default_visibility = ["//visibility:public"])
 # include/adapters/*.h is intentionally excluded here: CMake's top-level
 # `install(DIRECTORY include/ ... PATTERN "adapters" EXCLUDE)` carves those
 # headers out of SerializationCore and installs/links each one with its own
-# adapter library (SerializationJson/Xml/Binary) instead.
+# adapter library (SerializationJson/Xml/Binary/Delimited) instead.
 
 filegroup(
     name = "serialization_core_hdrs",
@@ -165,6 +166,21 @@ cc_library(
 )
 
 # =============================================================================
+# SerializationDelimited — CSV/TSV, header-only (INTERFACE in CMake)
+# =============================================================================
+
+cc_library(
+    name = "SerializationDelimited",
+    hdrs = ["include/adapters/delimited.h"],
+    copts = serialization_copts(),
+    defines = serialization_defines(),
+    includes = ["include"],
+    linkopts = serialization_linkopts(),
+    visibility = ["//visibility:public"],
+    deps = [":SerializationCore"],
+)
+
+# =============================================================================
 # Install / export (bazel-side analogue of CMake's combined
 # `install(DIRECTORY include/ ... PATTERN "adapters" EXCLUDE)` +
 # per-adapter `install(FILES include/adapters/*.h ...)` +
@@ -175,9 +191,9 @@ cc_library(
 # subdirectory like Parallel's "include/Parallel/include" -- so the bazel
 # packaging mirrors that flat layout exactly.
 #
-# Of the six cc_library targets, only Serialization (SHARED) and
+# Of the seven cc_library targets, only Serialization (SHARED) and
 # SerializationPugiXml (STATIC) compile anything; SerializationCore/Json/Xml/
-# Binary are INTERFACE-only and produce no .a/.so/.dylib, so they are not
+# Binary/Delimited are INTERFACE-only and produce no .a/.so/.dylib, so they are not
 # (and cannot be) listed as `srcs` of the libs pkg_files below -- verified
 # via `bazel build` before wiring this up (see report).
 # =============================================================================
@@ -191,12 +207,13 @@ pkg_files(
     strip_prefix = strip_prefix.from_pkg("include"),
 )
 
-# Adapter headers (json.h, xml.h, binary.h) -- mirrors CMake's per-adapter
+# Adapter headers (json.h, xml.h, binary.h, delimited.h) -- mirrors CMake's per-adapter
 # install(FILES include/adapters/*.h DESTINATION include/adapters).
 pkg_files(
     name = "serialization_installed_adapter_hdrs",
     srcs = [
         "include/adapters/binary.h",
+        "include/adapters/delimited.h",
         "include/adapters/json.h",
         "include/adapters/xml.h",
     ],
@@ -227,7 +244,7 @@ pkg_files(
 )
 
 # Compiled libraries -- only Serialization (SHARED) and SerializationPugiXml
-# (STATIC) produce actual .so/.dylib/.a output; the other four targets are
+# (STATIC) produce actual .so/.dylib/.a output; the other five targets are
 # header-only (INTERFACE) and have no compiled artifact to package. Mirrors
 # CMake's install(TARGETS ${_serialization_targets} ARCHIVE/LIBRARY DESTINATION lib).
 pkg_files(

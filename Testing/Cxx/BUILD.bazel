@@ -27,6 +27,7 @@ cc_test(
         "//:Serialization",
         "//:SerializationBinary",
         "//:SerializationCore",
+        "//:SerializationDelimited",
         "//:SerializationJson",
         "//:SerializationXml",
         "@com_google_googletest//:gtest",

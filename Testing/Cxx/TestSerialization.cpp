@@ -15,7 +15,11 @@
 
 namespace
 {
-using Backends = ::testing::Types<test_support::Binary, test_support::Json, test_support::Xml>;
+using Backends = ::testing::Types<test_support::Binary,
+    test_support::Json,
+    test_support::Xml,
+    test_support::Csv,
+    test_support::Tsv>;
 template <class B> class SerializationTest : public ::testing::Test
 {
 };

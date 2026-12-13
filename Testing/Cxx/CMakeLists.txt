@@ -1,17 +1,23 @@
 add_executable(
-  SerializationCxxTests TestSerialization.cpp TestProtocol.cpp
-                        TestFpmlSerialization.cpp
+  SerializationCxxTests
+  TestSerialization.cpp TestProtocol.cpp TestFpmlSerialization.cpp
+  TestDelimitedSerialization.cpp
 )
 target_link_libraries(
   SerializationCxxTests
-  PRIVATE Serialization::Serialization Serialization::Core Serialization::Json
-          Serialization::Xml Serialization::Binary GTest::gtest_main
+  PRIVATE Serialization::Serialization
+          Serialization::Core
+          Serialization::Json
+          Serialization::Xml
+          Serialization::Binary
+          Serialization::Delimited
+          GTest::gtest_main
 )
 if(SERIALIZATION_ENABLE_CLANGTIDY)
   xsigma_target_clang_tidy(SerializationCxxTests OFF)
 endif()
 if(MSVC)
-  # The typed-test suite instantiates every case over 3 backends, which exceeds
+  # The typed-test suite instantiates every case over 5 backends, which exceeds
   # MSVC's default per-object COFF section limit on Debug builds.
   target_compile_options(SerializationCxxTests PRIVATE /bigobj)
 endif()

@@ -11,7 +11,7 @@
 
 A header-only C++20 serialization core with a template archive parameter: the
 same reflection metadata and the same `save`/`load` calls work against JSON,
-XML, structured binary, or any archive you write yourself.
+XML, structured binary, CSV/TSV, or any archive you write yourself.
 
 Developed and maintained by [KhwarizmiAnalytix](https://github.com/KhwarizmiAnalytix).
 
@@ -40,8 +40,8 @@ core, adapters, and macros it describes are implemented below.
 ## Overview
 
 - **One core, many archives.** `serialization::serializer` traverses your
-  types once; JSON, XML, and binary adapters (or a custom one you write) each
-  implement a small `archive_traits<A>` contract.
+  types once; JSON, XML, binary, and CSV/TSV adapters (or a custom one you
+  write) each implement a small `archive_traits<A>` contract.
 - **Two ways to describe members.** `SERIALIZATION_MACRO` for hand-written
   classes, or specialize `serialization::generated::metadata<T>` if you
   generate metadata from an AST tool — both feed the same core.
@@ -92,6 +92,7 @@ target_link_libraries(your_target PRIVATE
     Serialization::Json     # optional: JSON adapter
     Serialization::Xml      # optional: XML adapter
     Serialization::Binary   # optional: structured binary adapter
+    Serialization::Delimited # optional: CSV and TSV adapter
 )
 ```
 
@@ -149,9 +150,10 @@ smart pointers work the same way with no extra code — see
 | JSON | `adapters/json.h` | `serialization::adapters::json` (`nlohmann::ordered_json`) | Human-readable, easy to diff and debug |
 | XML | `adapters/xml.h` | `pugi::xml_document` | Human-readable, useful for interop with XML-based formats |
 | Binary | `adapters/binary.h` | `std::vector<std::byte>` | Compact, fixed little-endian encoding, not human-readable |
+| CSV, TSV | `adapters/delimited.h` | `serialization::adapters::delimited_table` | One row per record; opens in spreadsheets and data tools |
 
 Each backend has a matching writer/reader pair; `codec.save`/`codec.load` are
-identical across all three:
+identical across all of them:
 
 ```cpp
 // JSON
@@ -168,6 +170,11 @@ auto reader = serialization::adapters::xml_reader{doc.child("value")};
 std::vector<std::byte> bytes;
 serialization::adapters::binary_writer writer(bytes);
 serialization::adapters::binary_reader reader(bytes);
+
+// CSV or TSV
+serialization::adapters::delimited_table table;
+serialization::adapters::delimited_writer writer(table);
+serialization::adapters::delimited_reader reader(table);
 ```
 
 XML parsers turn `\r\n` and `\r` into `\n`. If your strings contain carriage
@@ -177,6 +184,50 @@ The binary format is a fixed little-endian encoding with an `SRL1` magic
 header; it is portable across machines of either endianness (values are
 byte-swapped as needed on read) but is not meant to be human-readable or
 edited by hand.
+
+### CSV and TSV files
+
+`write_delimited` and `read_delimited` convert a `delimited_table` to and from a
+stream; the format argument only selects the delimiter:
+
+```cpp
+using namespace serialization::adapters;
+
+std::vector<Trade> trades = /* ... */;
+
+delimited_table  table;
+delimited_writer writer(table);
+codec.save(writer, trades);
+std::ofstream out("trades.csv", std::ios::binary);
+write_delimited(out, table, delimited_format::csv);   // or delimited_format::tsv
+out.close();
+
+std::ifstream    in("trades.csv", std::ios::binary);
+const auto       loaded = read_delimited(in, delimited_format::csv);
+delimited_reader reader(loaded);                      // `loaded` must outlive the reader
+codec.load(reader, trades);
+```
+
+```csv
+id,note,leg.currency,leg.spread,fixings.0,fixings.1
+1,,,,,
+2,"a, b",EUR,0.25,7,8
+```
+
+- A sequence is one row per element; any other value is a single row. The header
+  holds the field names, so an empty sequence writes an empty file.
+- Nested fields and sequence elements become dotted columns. `$value` names a
+  value without a field, and `$index`, `$type` and `$version` hold variant,
+  polymorphic and `record_info` metadata when a type needs them.
+- An empty cell is null and `""` is an empty string. An empty cell also loads
+  into a plain `std::string`; loading one into a number is `missing_field`.
+- Columns are matched by name: order does not matter and unknown columns are
+  ignored. A byte order mark and CRLF line ends are accepted.
+- Both formats use CSV quoting (a TSV cell containing a tab is quoted, not
+  backslash-escaped).
+- Values that could not be read back are rejected with `invalid_value`: a nested
+  sequence ending in a null, a non-null `std::optional` or pointer whose content
+  is entirely empty, and two fields with the same name.
 
 ## Making a Type Serializable
 
@@ -433,11 +484,11 @@ include/            Public headers (no "serialization/" prefix — this is the i
   core/              context, serializer, error_code/serialization_error
   codecs/            type_codec specializations + native scalar casting
   archive/           archive_traits contract + narrowing-safe numeric helpers
-  adapters/          json.h, xml.h, binary.h
+  adapters/          json.h, xml.h, binary.h, delimited.h (CSV and TSV)
   metadata/          SERIALIZATION_MACRO family, macro/AST metadata providers
   version.h/.cpp     serialization::version() — the only compiled source in the library
 Testing/Cxx/         GoogleTest suite (SerializationCxxTests): one binary covering
-                     all three backends plus a larger FpML-shaped example
+                     all backends plus a larger FpML-shaped example
 ThirdParty/          Vendored nlohmann/json and pugixml; Logging as a git submodule
 Docs/                Design notes
 ```

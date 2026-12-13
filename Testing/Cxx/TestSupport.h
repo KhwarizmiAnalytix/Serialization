@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "adapters/binary.h"
+#include "adapters/delimited.h"
 #include "adapters/json.h"
 #include "adapters/xml.h"
 #include "metadata/macro.h"
@@ -39,6 +40,27 @@ struct Xml
     static Writer writer(Storage& storage) { return Writer{storage.append_child("value")}; }
     static Reader reader(const Storage& storage) { return Reader{storage.child("value")}; }
 };
+// Reads back through text, so that typed tests also cover quoting and parsing.
+template <serialization::adapters::delimited_format Format> struct Delimited
+{
+    struct Storage
+    {
+        serialization::adapters::delimited_table         written;
+        mutable serialization::adapters::delimited_table read;
+    };
+    using Writer = serialization::adapters::delimited_writer;
+    using Reader = serialization::adapters::delimited_reader;
+    static Writer writer(Storage& storage) { return Writer(storage.written); }
+    static Reader reader(const Storage& storage)
+    {
+        std::stringstream text;
+        serialization::adapters::write_delimited(text, storage.written, Format);
+        storage.read = serialization::adapters::read_delimited(text, Format);
+        return Reader(storage.read);
+    }
+};
+using Csv = Delimited<serialization::adapters::delimited_format::csv>;
+using Tsv = Delimited<serialization::adapters::delimited_format::tsv>;
 
 template <class Backend, class T> T round_trip(const T& value)
 {

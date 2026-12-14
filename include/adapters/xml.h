@@ -58,16 +58,13 @@ inline std::string_view xml_attribute(pugi::xml_node node, const char* name)
 template <class T> T xml_number(std::string_view text)
 {
     T value{};
-    require_xml(
-        serialization::adapter_detail::parse_number(text, value),
-        "Invalid XML number");
+    require_xml(serialization::adapter_detail::parse_number(text, value), "Invalid XML number");
     return value;
 }
 template <class T> void xml_write_number(pugi::xml_node node, T value)
 {
     char text[128];
-    require_xml(
-        serialization::adapter_detail::format_number(value, text, sizeof(text)),
+    require_xml(serialization::adapter_detail::format_number(value, text, sizeof(text)),
         "Cannot encode XML number");
     node.text().set(text);
 }

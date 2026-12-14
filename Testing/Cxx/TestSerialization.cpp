@@ -1,4 +1,5 @@
 #include <array>
+#include <clocale>
 #include <cstdint>
 #include <deque>
 #include <limits>
@@ -6,6 +7,8 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <string>
+#include <string_view>
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
@@ -200,5 +203,72 @@ TYPED_TEST(SerializationTest, NarrowingAndArrayMismatch)
     auto               sequence_reader = TypeParam::reader(sequence);
     std::array<int, 3> array{};
     expect_error(error_code::size_mismatch, [&] { codec.load(sequence_reader, array); });
+}
+
+using NumberParser = bool (*)(std::string_view, double&);
+
+void check_number_parser(NumberParser parse)
+{
+    for (const double expected : {0.0,
+             0.1,
+             -2.5e-7,
+             1e300,
+             std::numeric_limits<double>::max(),
+             std::numeric_limits<double>::min(),
+             std::numeric_limits<double>::denorm_min()})
+    {
+        char text[128];
+        ASSERT_TRUE(serialization::adapter_detail::format_number(expected, text, sizeof(text)));
+        double actual = -1;
+        EXPECT_TRUE(parse(text, actual)) << text;
+        EXPECT_EQ(actual, expected) << text;
+    }
+    for (const char* text : {"",
+             "-",
+             " 1.5",
+             "1.5 ",
+             "+1.5",
+             "-+1.5",
+             "0x10",
+             "-0X10",
+             "1,5",
+             "1.5x",
+             "1e999",
+             "1e-999"})
+    {
+        double value{};
+        EXPECT_FALSE(parse(text, value)) << text;
+    }
+}
+
+TEST(NumericText, ParsesOnlyCompletePortableNumbers)
+{
+    check_number_parser(&serialization::adapter_detail::parse_number<double>);
+#if !defined(_WIN32)
+    check_number_parser(&serialization::adapter_detail::parse_float_fallback<double>);
+#endif
+}
+
+TEST(NumericText, IgnoresTheGlobalLocale)
+{
+    const std::string previous = std::setlocale(LC_NUMERIC, nullptr);
+    if (std::setlocale(LC_NUMERIC, "de_DE.UTF-8") == nullptr)
+    {
+        GTEST_SKIP() << "de_DE.UTF-8 is not installed";
+    }
+    check_number_parser(&serialization::adapter_detail::parse_number<double>);
+#if !defined(_WIN32)
+    check_number_parser(&serialization::adapter_detail::parse_float_fallback<double>);
+#endif
+    std::setlocale(LC_NUMERIC, previous.c_str());
+}
+
+TEST(NumericText, WritesTheShortestText)
+{
+    char text[4];
+    ASSERT_TRUE(serialization::adapter_detail::format_number(0.1, text, sizeof(text)));
+    EXPECT_STREQ(text, "0.1");
+    EXPECT_FALSE(serialization::adapter_detail::format_number(0.25, text, sizeof(text)));
+    EXPECT_FALSE(serialization::adapter_detail::format_number(1, text, 0));
 }
 }  // namespace

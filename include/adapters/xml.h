@@ -1,8 +1,13 @@
 #pragma once
 
+#include <algorithm>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <list>
+#include <map>
+#include <memory>
 #include <pugixml.hpp>
 #include <string>
 #include <string_view>
@@ -23,6 +28,24 @@ struct xml_reader
     // Sequence element read next, so that reading in order takes linear time.
     pugi::xml_node next_item  = {};
     std::size_t    next_index = 0;
+};
+
+// An element of an XML document that has its own schema, such as FpML, read by
+// read_xml. Children point to their parent, so elements do not copy or move.
+struct xml_element
+{
+    xml_element()                              = default;
+    xml_element(const xml_element&)            = delete;
+    xml_element& operator=(const xml_element&) = delete;
+
+    std::string name;           // Without its namespace prefix.
+    std::string namespace_uri;  // Empty outside any namespace.
+    // Names keep their prefix. Namespace declarations are included.
+    std::map<std::string, std::string, std::less<>> attributes;
+    std::string                                     text;  // Without that of child elements.
+    std::list<xml_element>                          children;
+    const xml_element*                              parent = nullptr;
+    std::size_t                                     line   = 0;  // Where it starts, from 1.
 };
 }  // namespace serialization::adapters
 namespace serialization::adapter_detail
@@ -68,7 +91,115 @@ template <class T> void xml_write_number(pugi::xml_node node, T value)
         "Cannot encode XML number");
     node.text().set(text);
 }
+[[noreturn]] inline void fail_xml(
+    const std::string& what, std::size_t line, error_code code = error_code::invalid_value)
+{
+    throw serialization_error(code, what + " at line " + std::to_string(line));
+}
+
+// Copies parsed elements in document order, which counts their lines in one pass.
+class xml_copier
+{
+public:
+    // The default limit of the serializer.
+    static constexpr std::size_t max_depth = 256;
+
+    explicit xml_copier(std::string_view text) : text_(text) {}
+
+    // Offsets must not decrease between calls.
+    std::size_t line(std::ptrdiff_t offset)
+    {
+        line_ += static_cast<std::size_t>(
+            std::count(text_.begin() + offset_, text_.begin() + offset, '\n'));
+        offset_ = offset;
+        return line_;
+    }
+
+    void copy(pugi::xml_node node, adapters::xml_element& element, std::size_t depth = 1)
+    {
+        element.line = line(node.offset_debug());
+        if (depth > max_depth)
+        {
+            fail_xml("Maximum XML depth exceeded", element.line, error_code::depth_limit);
+        }
+        for (const auto attribute : node.attributes())
+        {
+            if (!element.attributes.emplace(attribute.name(), attribute.value()).second)
+            {
+                fail_xml(std::string("Duplicate XML attribute ") + attribute.name(), element.line);
+            }
+        }
+        const std::string name  = node.name();
+        const auto        colon = name.find(':');
+        element.name            = colon == std::string::npos ? name : name.substr(colon + 1);
+        // The nearest declaration of the prefix applies.
+        const auto declaration =
+            colon == std::string::npos ? "xmlns" : "xmlns:" + name.substr(0, colon);
+        for (const auto* scope = &element; scope != nullptr; scope = scope->parent)
+        {
+            if (const auto found = scope->attributes.find(declaration);
+                found != scope->attributes.end())
+            {
+                element.namespace_uri = found->second;
+                break;
+            }
+        }
+        for (const auto child : node.children())
+        {
+            if (child.type() != pugi::node_element)
+            {
+                element.text += child.value();
+                continue;
+            }
+            auto& added  = element.children.emplace_back();
+            added.parent = &element;
+            copy(child, added, depth + 1);
+        }
+    }
+
+private:
+    std::string_view text_;
+    std::ptrdiff_t   offset_ = 0;
+    std::size_t      line_   = 1;
+};
 }  // namespace serialization::adapter_detail
+
+namespace serialization::adapters
+{
+// Reads a UTF-8 document and returns its root element. Drops comments, processing
+// instructions and text that is only whitespace. Throws serialization_error for
+// malformed XML and for a document type declaration.
+inline std::unique_ptr<const xml_element> read_xml(std::string_view text)
+{
+    using adapter_detail::require_xml;
+    require_xml(
+        text.find('\0') == std::string_view::npos, "XML cannot represent embedded NUL characters");
+    pugi::xml_document         document;
+    adapter_detail::xml_copier copier(text);
+    // By default pugixml skips a document type and any text outside the root.
+    const auto parsed = document.load_buffer(text.data(),
+        text.size(),
+        pugi::parse_default | pugi::parse_doctype | pugi::parse_fragment,
+        pugi::encoding_utf8);
+    if (!parsed)
+    {
+        adapter_detail::fail_xml(std::string("Malformed XML (") + parsed.description() + ")",
+            copier.line(parsed.offset));
+    }
+    for (const auto node : document.children())
+    {
+        require_xml(node.type() != pugi::node_doctype,
+            "XML document type declarations (DTD) are not supported");
+    }
+    const auto node = document.first_child();
+    require_xml(node.type() == pugi::node_element && !node.next_sibling(),
+        "XML must have one root element and no text outside it");
+    auto root = std::make_unique<xml_element>();
+    copier.copy(node, *root);
+    return root;
+}
+}  // namespace serialization::adapters
+
 namespace serialization
 {
 template <> struct archive_traits<adapters::xml_writer>

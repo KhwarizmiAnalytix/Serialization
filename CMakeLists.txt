@@ -118,9 +118,14 @@ install(FILES include/adapters/json.h
 )
 
 add_library(SerializationPugiXml STATIC ThirdParty/pugixml/pugixml.cpp)
+# Hidden, so that a shared library which links pugixml does not export it and
+# cannot clash with another copy in the same process.
 set_target_properties(
-  SerializationPugiXml PROPERTIES POSITION_INDEPENDENT_CODE ON EXPORT_NAME
-                                                               PugiXml
+  SerializationPugiXml
+  PROPERTIES POSITION_INDEPENDENT_CODE ON
+             EXPORT_NAME PugiXml
+             CXX_VISIBILITY_PRESET hidden
+             VISIBILITY_INLINES_HIDDEN ON
 )
 target_include_directories(
   SerializationPugiXml
@@ -136,6 +141,10 @@ target_link_libraries(
 list(APPEND _serialization_targets SerializationXml SerializationPugiXml)
 install(FILES ThirdParty/pugixml/pugixml.hpp ThirdParty/pugixml/pugiconfig.hpp
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+install(FILES ThirdParty/pugixml/LICENSE.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/Serialization
+        RENAME pugixml-LICENSE.md
 )
 install(FILES include/adapters/xml.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/adapters

@@ -185,6 +185,23 @@ header; it is portable across machines of either endianness (values are
 byte-swapped as needed on read) but is not meant to be human-readable or
 edited by hand.
 
+### XML documents with their own schema
+
+`xml_reader` loads what `xml_writer` saved. For a document with its own schema, such as
+FpML, `read_xml` parses UTF-8 text and returns the root element, which owns the others:
+
+```cpp
+const auto root = serialization::adapters::read_xml(text);
+for (const auto& child : root->children)
+{
+    std::cout << child.name << " at line " << child.line << ": " << child.text << "\n";
+}
+```
+
+An `xml_element` holds its `name` without the namespace prefix, `namespace_uri`,
+`attributes`, `text`, `children`, `parent` and `line`. `read_xml` rejects malformed XML,
+document type declarations (DTD) and more than 256 nested elements.
+
 ### CSV and TSV files
 
 `write_delimited` and `read_delimited` convert a `delimited_table` to and from a
@@ -427,7 +444,7 @@ catch (const serialization::serialization_error& e)
 | `unknown_type` | A polymorphic dynamic type has no matching registry entry |
 | `duplicate_type` | Two catalog entries share an ID, or a type was registered twice |
 | `truncated_input` | The binary reader ran out of bytes mid-value |
-| `depth_limit` | `operation_options::max_depth` was exceeded |
+| `depth_limit` | `operation_options::max_depth` was exceeded, or `read_xml` found more than 256 nested elements |
 | `cycle` | A shared/raw pointer graph referenced itself during save |
 | `invalid_registry` | Used a registry before freezing it, or mutated it after |
 

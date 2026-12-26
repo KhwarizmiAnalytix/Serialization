@@ -119,6 +119,8 @@ cc_library(
 # SerializationPugiXml — STATIC, compiles the vendored pugixml.cpp
 # =============================================================================
 
+exports_files(["ThirdParty/pugixml/LICENSE.md"])
+
 cc_library(
     name = "SerializationPugiXml",
     srcs = ["ThirdParty/pugixml/pugixml.cpp"],
@@ -126,7 +128,15 @@ cc_library(
         "ThirdParty/pugixml/pugiconfig.hpp",
         "ThirdParty/pugixml/pugixml.hpp",
     ],
-    copts = serialization_copts(),
+    # Hidden, so that a shared library which links pugixml does not export it and
+    # cannot clash with another copy in the same process.
+    copts = serialization_copts() + select({
+        "@platforms//os:windows": [],
+        "//conditions:default": [
+            "-fvisibility=hidden",
+            "-fvisibility-inlines-hidden",
+        ],
+    }),
     includes = ["ThirdParty/pugixml"],
     linkstatic = True,  # mirrors CMake's add_library(SerializationPugiXml STATIC ...)
     visibility = ["//visibility:public"],
@@ -243,6 +253,13 @@ pkg_files(
     strip_prefix = strip_prefix.from_pkg("ThirdParty/pugixml"),
 )
 
+pkg_files(
+    name = "serialization_installed_licenses",
+    srcs = ["ThirdParty/pugixml/LICENSE.md"],
+    prefix = "share/licenses/Serialization",
+    renames = {"ThirdParty/pugixml/LICENSE.md": "pugixml-LICENSE.md"},
+)
+
 # Compiled libraries -- only Serialization (SHARED) and SerializationPugiXml
 # (STATIC) produce actual .so/.dylib/.a output; the other five targets are
 # header-only (INTERFACE) and have no compiled artifact to package. Mirrors
@@ -262,6 +279,7 @@ pkg_tar(
         ":serialization_installed_adapter_hdrs",
         ":serialization_installed_core_hdrs",
         ":serialization_installed_libs",
+        ":serialization_installed_licenses",
         ":serialization_installed_nlohmann_hdrs",
         ":serialization_installed_pugixml_hdrs",
     ],
@@ -273,6 +291,7 @@ pkg_install(
         ":serialization_installed_adapter_hdrs",
         ":serialization_installed_core_hdrs",
         ":serialization_installed_libs",
+        ":serialization_installed_licenses",
         ":serialization_installed_nlohmann_hdrs",
         ":serialization_installed_pugixml_hdrs",
     ],

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2024 QuarismAnalytix
+// SPDX-License-Identifier: MIT
+
 #include <iterator>
 #include <string>
 #include <string_view>

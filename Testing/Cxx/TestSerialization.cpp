@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2024 QuarismAnalytix
+// SPDX-License-Identifier: MIT
+
 #include <array>
 #include <clocale>
 #include <cstdint>

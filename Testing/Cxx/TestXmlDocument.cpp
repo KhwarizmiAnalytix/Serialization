@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright (c) 2024 QuarismAnalytix
+// SPDX-FileCopyrightText: Copyright (c) 2024 XSigma
 // SPDX-License-Identifier: MIT
 
 #include <iterator>

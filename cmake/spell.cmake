@@ -68,7 +68,9 @@ else()
   # walks into it and flags vendored FetchContent sources under
   # <build_dir>/_deps (e.g. googletest's own docs) that aren't ours to fix.
   set(_spell_skip
-      ".git,.augment,.github,.vscode,build*,Build*,Cmake,ThirdParty,third_party,3rdparty,*ThirdParty*,*third_party*,*3rdparty*,.mypy_cache,.ruff_cache,*.mypy_cache*,*.ruff_cache*"
+      ".git,.augment,.github,.vscode,build*,Build*,Cmake,ThirdParty,\
+third_party,3rdparty,*ThirdParty*,*third_party*,*3rdparty*,.mypy_cache,\
+.ruff_cache,*.mypy_cache*,*.ruff_cache*"
   )
   # The shared lint policy's dictionary lists intentional misspellings.
   string(APPEND _spell_skip ",logging_spellings.txt")
@@ -99,8 +101,8 @@ else()
   )
 
   message(
-    STATUS
-      "${_spell_dir_name}_ENABLE_SPELL is ON: codespell is check-only (no --write-changes)"
+    STATUS "${_spell_dir_name}_ENABLE_SPELL is ON: codespell is check-only (no \
+--write-changes)"
   )
 endif()
 

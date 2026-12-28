@@ -45,7 +45,8 @@ mark_as_advanced(SERIALIZATION_CACHE_TYPE)
 if(NOT SERIALIZATION_CACHE_TYPE MATCHES "^(none|ccache|sccache|buildcache)$")
   message(
     FATAL_ERROR
-      "Invalid SERIALIZATION_CACHE_TYPE: ${SERIALIZATION_CACHE_TYPE}. Valid options are: none, ccache, sccache, buildcache"
+      "Invalid SERIALIZATION_CACHE_TYPE: ${SERIALIZATION_CACHE_TYPE}. Valid \
+options are: none, ccache, sccache, buildcache"
   )
 endif()
 
@@ -54,9 +55,8 @@ if(NOT SERIALIZATION_ENABLE_CACHE)
   return()
 endif()
 
-message(
-  STATUS
-    "Configuring build speed optimizations with cache type: ${SERIALIZATION_CACHE_TYPE}"
+message(STATUS "Configuring build speed optimizations with cache type: \
+${SERIALIZATION_CACHE_TYPE}"
 )
 
 # ============================================================================

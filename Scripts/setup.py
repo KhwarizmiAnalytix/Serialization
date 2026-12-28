@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Serialization CMake Build Configuration Script.
 
 Design follows KhwarizmiAnalytix/XSigma's Scripts/setup.py (dotted-token CLI,
@@ -21,6 +20,8 @@ Usage:
     python Scripts/setup.py config.build.test.gcc.release
 """
 
+from __future__ import annotations
+
 import glob
 import importlib.util
 import os
@@ -31,20 +32,24 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 try:
     import colorama
-    from colorama import Fore, Style
 
     colorama.init()
-except ImportError:  # Windows CLI smoke and some CI jobs skip pip install
-
-    class Fore:  # pylint: disable=too-few-public-methods
-        BLUE = CYAN = GREEN = YELLOW = RED = WHITE = ""
-
-    class Style:  # pylint: disable=too-few-public-methods
-        RESET_ALL = ""
+except ImportError:  # Windows CLI smoke and some CI jobs skip pip install.
+    STATUS_COLORS: dict[str, str] = {}
+    DEFAULT_COLOR = RESET_COLOR = ""
+else:
+    STATUS_COLORS = {
+        "INFO": colorama.Fore.BLUE,
+        "SUCCESS": colorama.Fore.GREEN,
+        "ERROR": colorama.Fore.RED,
+        "WARNING": colorama.Fore.YELLOW,
+    }
+    DEFAULT_COLOR = colorama.Fore.WHITE
+    RESET_COLOR = colorama.Style.RESET_ALL
 
 
 from helpers import (
@@ -68,7 +73,7 @@ class ErrorLogger:
             self.log_dir
             / f"serialization_build_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
         )
-        self.errors = []
+        self.errors: list[dict[str, Any]] = []
 
     def log_error(
         self,
@@ -111,7 +116,7 @@ class SummaryReporter:
     """Generate and display summary reports for various analysis tools."""
 
     def __init__(self) -> None:
-        self.reports = {}
+        self.reports: dict[str, dict[str, Any]] = {}
 
     def add_cppcheck_report(self, log_file: str, exit_code: int) -> None:
         if not os.path.exists(log_file):
@@ -262,7 +267,7 @@ class SummaryReporter:
             self._display_tool_summary(tool, report)
         print_status("=" * 80, "INFO")
 
-    def _display_tool_summary(self, tool: str, report: dict) -> None:
+    def _display_tool_summary(self, tool: str, report: dict[str, Any]) -> None:
         tool_name = tool.upper()
         if report["status"] == "not_run":
             print_status(f"{tool_name}: Not executed", "INFO")
@@ -312,12 +317,14 @@ class SummaryReporter:
             )
             if report.get("total_functions", 0) > 0:
                 print_status(
-                    f"Function Coverage: {report.get('function_coverage_percent', 0.0):.2f}%",
+                    f"Function Coverage: "
+                    f"{report.get('function_coverage_percent', 0.0):.2f}%",
                     "INFO",
                 )
             if report.get("total_regions", 0) > 0:
                 print_status(
-                    f"Region Coverage:   {report.get('region_coverage_percent', 0.0):.2f}%",
+                    f"Region Coverage:   "
+                    f"{report.get('region_coverage_percent', 0.0):.2f}%",
                     "INFO",
                 )
             report_file = report.get("report_file", "")
@@ -391,7 +398,8 @@ def check_xcode_availability() -> bool:
         )
         if "command line tools instance" in stderr_output:
             print_status(
-                "Xcode Command Line Tools found, but full Xcode is required for Xcode generator",
+                "Xcode Command Line Tools found, but full Xcode is required for "
+                "Xcode generator",
                 "WARNING",
             )
         else:
@@ -406,23 +414,17 @@ def check_xcode_availability() -> bool:
 
 
 def print_status(message: str, status: str = "INFO", end: str = "\n") -> None:
-    status_colors = {
-        "INFO": Fore.BLUE,
-        "SUCCESS": Fore.GREEN,
-        "ERROR": Fore.RED,
-        "WARNING": Fore.YELLOW,
-    }
-    color = status_colors.get(status, Fore.WHITE)
-    print(f"{color}[{status}]{Style.RESET_ALL} {message}", end=end)
+    color = STATUS_COLORS.get(status, DEFAULT_COLOR)
+    print(f"{color}[{status}]{RESET_COLOR} {message}", end=end)
 
 
-def debug_print(message) -> None:
+def debug_print(message: str) -> None:
     if DEBUG_FLAG:
         print(message)
 
 
 class SerializationFlags:
-    """Maps setup.py dotted tokens to Serialization's SERIALIZATION_* CMake cache variables.
+    """Maps setup.py dotted tokens to SERIALIZATION_* CMake cache variables.
 
     Scoped 1:1 to the options CMakeLists.txt and cmake/*.cmake actually
     define. Unlike XSigma's XSigmaFlags (or even Parallel's ParallelFlags)
@@ -435,7 +437,7 @@ class SerializationFlags:
     OFF = "OFF"
     ON = "ON"
 
-    def __init__(self, arg_list) -> None:
+    def __init__(self, arg_list: list[str]) -> None:
         self.requested_build_type = next(
             (
                 cli_helper.canonical_build_type(arg)
@@ -470,10 +472,12 @@ class SerializationFlags:
             "compiler cache backend: none, ccache, sccache, or buildcache",
             "enable clang-tidy static analysis",
             "enable clang-tidy fix-errors and fix options",
-            "enable spell checking with automatic corrections (WARNING: modifies source files)",
+            "enable spell checking with automatic corrections (WARNING: modifies "
+            "source files)",
             "enable code coverage instrumentation",
             "enable cppcheck static analysis",
-            "run the test suite under Valgrind memcheck (SERIALIZATION_ENABLE_VALGRIND)",
+            "run the test suite under Valgrind memcheck "
+            "(SERIALIZATION_ENABLE_VALGRIND)",
             "enable sanitizer instrumentation",
             "sanitizer types: address, undefined, thread, memory, leak",
         ]
@@ -499,7 +503,7 @@ class SerializationFlags:
             }
         )
 
-    def __fill_option_flags(self, arg_list) -> None:
+    def __fill_option_flags(self, arg_list: list[str]) -> None:
         debug_print("Fill option flags")
         self.__set_default_flags()
         self.__process_arg_list(arg_list)
@@ -515,7 +519,7 @@ class SerializationFlags:
         )
         self.__value.update({"sanitizer": "OFF", "sanitizer_enum": "address"})
 
-    def __process_arg_list(self, arg_list) -> None:
+    def __process_arg_list(self, arg_list: list[str]) -> None:
         cache_type_list = ["none", "ccache", "sccache", "buildcache"]
 
         self.builder_suffix = ""
@@ -554,22 +558,27 @@ class SerializationFlags:
             and importlib.util.find_spec("coverage_tool") is None
         ):
             print_status(
-                "coverage-tool is not installed. Install with: pip install coverage-tool",
+                "coverage-tool is not installed. Install with: pip install "
+                "coverage-tool",
                 "ERROR",
             )
             sys.exit(1)
 
         if self.__value.get("spell") == self.ON:
             print_status(
-                "SPELL CHECKING ENABLED: Automatic spelling corrections will be applied during build!",
+                "SPELL CHECKING ENABLED: Automatic spelling corrections will be "
+                "applied during build!",
                 "WARNING",
             )
             print_status(
-                "Ensure you have committed your changes before building with this option.",
+                "Ensure you have committed your changes before building with this "
+                "option.",
                 "WARNING",
             )
 
-    def create_cmake_flags(self, cmake_cmd_flags, build_enum, system):
+    def create_cmake_flags(
+        self, cmake_cmd_flags: list[str], build_enum: str, system: str
+    ) -> str:
         debug_print("Create cmake flags")
         del (
             system
@@ -603,20 +612,20 @@ class SerializationFlags:
         for key, description in zip(self.__key, self.__description):
             print(f"{key:<20}{description}")
 
-    def is_coverage(self):
+    def is_coverage(self) -> bool:
         return self.__value["coverage"] == self.ON
 
-    def is_valgrind(self):
+    def is_valgrind(self) -> bool:
         return self.__value["valgrind"] == self.ON
 
-    def is_cppcheck(self):
+    def is_cppcheck(self) -> bool:
         return self.__value["cppcheck"] == self.ON
 
 
 class SerializationConfiguration:
-    """Drives config/build/test/coverage for Serialization from parsed dotted-token args."""
+    """Drives Serialization build actions from parsed dotted-token args."""
 
-    def __init__(self, args_list) -> None:
+    def __init__(self, args_list: list[str]) -> None:
         self.source_path = Path(__file__).resolve().parents[1]
         missing_deps = check_dependencies()
         if missing_deps:
@@ -664,11 +673,11 @@ class SerializationConfiguration:
         self.__compiler_user_specified = False
         print(f"================= {self.__value['system']} platform =================")
 
-    def __fill_compilation_flags(self, args_list) -> None:
+    def __fill_compilation_flags(self, args_list: list[str]) -> None:
         for arg in args_list:
             self.__process_arg(arg)
 
-    def __process_arg(self, arg) -> None:
+    def __process_arg(self, arg: str) -> None:
         if arg == "ninja":
             self.__set_ninja_flags()
         elif arg == "xcode":
@@ -712,20 +721,20 @@ class SerializationConfiguration:
                 print_status("Xcode generator is only available on macOS", "WARNING")
             self.__set_ninja_flags()
 
-    def __is_clang_compiler(self, arg):
+    def __is_clang_compiler(self, arg: str) -> bool:
         return "clang" in arg and arg not in ["clang-cl", "clangtidy"]
 
-    def __set_clang_compiler(self, arg) -> None:
+    def __set_clang_compiler(self, arg: str) -> None:
         self.__value["cmake_c_compiler"] = f"-DCMAKE_C_COMPILER={arg}"
         self.__value["cmake_cxx_compiler"] = (
             f"-DCMAKE_CXX_COMPILER={arg.replace('clang', 'clang++')}"
         )
         self.__compiler_user_specified = True
 
-    def __is_gcc_compiler(self, arg):
+    def __is_gcc_compiler(self, arg: str) -> bool:
         return ("gcc" in arg or "g++" in arg) and arg not in ["cppcheck"]
 
-    def __set_gcc_compiler(self, arg) -> None:
+    def __set_gcc_compiler(self, arg: str) -> None:
         if "g++" in arg:
             self.__value["cmake_cxx_compiler"] = f"-DCMAKE_CXX_COMPILER={arg}"
             self.__value["cmake_c_compiler"] = (
@@ -738,13 +747,13 @@ class SerializationConfiguration:
             )
         self.__compiler_user_specified = True
 
-    def __is_visual_studio(self, arg):
+    def __is_visual_studio(self, arg: str) -> bool:
         return (
             arg in ["vs17", "vs19", "vs22", "vs26"]
             and self.__value["system"] == "Windows"
         )
 
-    def __set_visual_studio(self, arg) -> None:
+    def __set_visual_studio(self, arg: str) -> None:
         vs_versions = {
             "vs17": ("Visual Studio 15 2017 Win64", "build_vs17"),
             "vs19": ("Visual Studio 16 2019", "build_vs19"),
@@ -764,12 +773,12 @@ class SerializationConfiguration:
         self.__value["arg_cmake_verbose"] = "--loglevel=VERBOSE"
         self.__value["verbosity"] = "-VV"
 
-    def config(self, source_path, build_path) -> Optional[int]:
+    def config(self, source_path: str, build_path: str) -> Optional[int]:
         if self.__value["config"] != "config":
             return 0
         print_status("Configuring build...", "INFO")
         try:
-            cmake_flags = []
+            cmake_flags: list[str] = []
             self.__value["build_enum"] = self.__serialization_flags.create_cmake_flags(
                 cmake_flags, self.__value["build_enum"], self.__value["system"]
             )
@@ -797,6 +806,7 @@ class SerializationConfiguration:
             self.error_logger.log_error("cmake", str(e), "Configuring the build system")
             print_status(f"Configuration failed: {e}", "ERROR")
             sys.exit(1)
+        return None
 
     def build(self) -> Optional[int]:
         if self.__value["build"] != "build":
@@ -818,8 +828,9 @@ class SerializationConfiguration:
             self.error_logger.log_error("build", str(e), "Building the project")
             print_status(f"Build failed: {e}", "ERROR")
             sys.exit(1)
+        return None
 
-    def cppcheck(self, source_path, build_path):
+    def cppcheck(self, source_path: str, build_path: str) -> int:
         if (
             self.__value["build"] != "build"
             or not self.__serialization_flags.is_cppcheck()
@@ -859,7 +870,7 @@ class SerializationConfiguration:
             print_status(f"Unexpected error during cppcheck execution: {e}", "ERROR")
             return 1
 
-    def test(self, source_path, build_path):
+    def test(self, source_path: str, build_path: str) -> int:
         if self.__value["test"] != "test":
             return 0
         if self.__serialization_flags.is_valgrind():
@@ -877,7 +888,7 @@ class SerializationConfiguration:
             self.__shell_flag(),
         )
 
-    def coverage(self, source_path, build_path) -> int:
+    def coverage(self, source_path: str, build_path: str) -> int:
         """Collect code coverage with coverage-tool; see docs/coverage.md."""
         flags = self.__serialization_flags
         if self.__value["build"] != "build" or not flags.is_coverage():
@@ -908,14 +919,14 @@ class SerializationConfiguration:
     def __shell_flag(self) -> bool:
         return False
 
-    def move_to_build_folder(self):
+    def move_to_build_folder(self) -> str:
         build_folder = self.source_path / self.__value["build_folder"]
         build_folder.mkdir(parents=True, exist_ok=True)
         os.chdir(build_folder)
         return str(build_folder)
 
 
-def parse_args(args):
+def parse_args(args: list[str]) -> list[str]:
     """Parse command line arguments, handling dotted-flag notation."""
     processed_args = []
     for arg in args:
@@ -931,7 +942,8 @@ def parse_args(args):
         elif re.search(r"[/\\]", arg) and re.search(
             r"[Cc]lang|[Gg][Cc][Cc]|[Gg]\+\+", arg
         ):
-            # Compiler path argument (e.g. C:/msys64/mingw64/bin/clang.exe) — pass through verbatim.
+            # Compiler path argument (e.g. C:/msys64/mingw64/bin/clang.exe) — pass
+            # through verbatim.
             processed_args.append(arg)
         else:
             for part in re.split(r"\.|\ ", arg.lower()):
@@ -1029,7 +1041,8 @@ def main() -> None:
             compilation_calc.summary_reporter.display_summary()
             if compilation_calc.error_logger.has_errors():
                 print_status(
-                    f"Error log available at: {compilation_calc.error_logger.get_log_file_path()}",
+                    f"Error log available at: "
+                    f"{compilation_calc.error_logger.get_log_file_path()}",
                     "INFO",
                 )
 

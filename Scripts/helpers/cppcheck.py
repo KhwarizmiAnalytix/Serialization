@@ -6,6 +6,7 @@ This module handles static code analysis using cppcheck.
 import os
 import subprocess
 from dataclasses import dataclass
+from importlib import import_module
 from typing import Optional
 
 # Serialization's library sources all live under include/ (mirrors
@@ -59,19 +60,25 @@ class CppcheckIssue:
 
 
 def get_logical_processor_count() -> int:
-    """Get the number of logical processors available."""
+    """Get the logical processor count, falling back to one if unavailable."""
     try:
-        import psutil  # type: ignore[import-untyped]
+        psutil = import_module("psutil")
 
-        return psutil.cpu_count(logical=True)  # type: ignore[no-untyped-call,no-any-return]
+        count = psutil.cpu_count(logical=True)
+        if isinstance(count, int):
+            return count
     except ImportError:
-        try:
-            count = os.cpu_count()
-            return count if count is not None else 1
-        except AttributeError:
-            import multiprocessing
+        pass
 
+    try:
+        return os.cpu_count() or 1
+    except AttributeError:
+        import multiprocessing
+
+        try:
             return multiprocessing.cpu_count()
+        except NotImplementedError:
+            return 1
 
 
 def build_cppcheck_command(

@@ -105,9 +105,8 @@ add_library(Serialization::Json ALIAS SerializationJson)
 set_target_properties(SerializationJson PROPERTIES EXPORT_NAME Json)
 target_link_libraries(SerializationJson INTERFACE SerializationCore)
 target_include_directories(
-  SerializationJson
-  INTERFACE
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/nlohmann_json/include>
+  SerializationJson INTERFACE "$<BUILD_INTERFACE:\
+${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/nlohmann_json/include>"
 )
 list(APPEND _serialization_targets SerializationJson)
 install(DIRECTORY ThirdParty/nlohmann_json/include/nlohmann
@@ -204,6 +203,10 @@ if(SERIALIZATION_ENABLE_VALGRIND)
 endif()
 if(SERIALIZATION_BUILD_TESTING)
   enable_testing()
+  if(SERIALIZATION_ENABLE_VALGRIND)
+    # `ctest -T memcheck` needs the DartConfiguration.tcl that CTest writes.
+    include(CTest)
+  endif()
   include(FetchContent)
   if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)

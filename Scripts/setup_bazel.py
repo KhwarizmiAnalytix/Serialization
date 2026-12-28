@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Bazel counterpart of setup.py.
 
 Usage:

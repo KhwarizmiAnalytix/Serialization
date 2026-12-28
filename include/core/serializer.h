@@ -27,7 +27,7 @@ struct operation_options
 {
     std::size_t max_depth        = 256;
     std::size_t max_elements     = 1'000'000;
-    std::size_t max_string_bytes = 16 * 1024 * 1024;
+    std::size_t max_string_bytes = std::size_t{16} * 1024 * 1024;
 };
 
 namespace core_detail

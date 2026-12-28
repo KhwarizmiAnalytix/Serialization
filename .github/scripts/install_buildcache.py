@@ -31,7 +31,8 @@ def main() -> None:
     # <cstdint>, relying on a transitive include that newer standard library
     # headers (e.g. recent libstdc++/libc++) no longer provide. Unfixed as of
     # the latest upstream tag (v0.33.2), so patch it in rather than bump the
-    # pin: https://gitlab.com/bits-n-bites/buildcache/-/blob/v0.33.1/src/base/env_utils.hpp
+    # pin:
+    # https://gitlab.com/bits-n-bites/buildcache/-/blob/v0.33.1/src/base/env_utils.hpp
     env_utils_hpp = source / "src" / "base" / "env_utils.hpp"
     contents = env_utils_hpp.read_text(encoding="utf-8")
     if "#include <cstdint>" not in contents:

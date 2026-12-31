@@ -233,3 +233,99 @@ TEST(DelimitedProtocol, RejectsMalformedText)
         });
 }
 }  // namespace
+
+namespace
+{
+struct Payment
+{
+    std::shared_ptr<std::string> rule;
+    int                          frequency{};
+};
+struct Schedule
+{
+    Payment               payment;
+    bool                  initialized = false;
+    void                  initialize() { initialized = true; }
+    static constexpr auto properties()
+    {
+        using namespace serialization;
+        return std::make_tuple(field<&Schedule::payment, &Payment::frequency>("Frequency"),
+            field<&Schedule::payment, &Payment::rule>(
+                "Rule", nullable<std::shared_ptr<std::string>>{}));
+    }
+};
+
+TEST(TypedFiles, FlatMemberPathsAndStrictColumns)
+{
+    using namespace serialization;
+    std::istringstream input("Rule,Frequency\n,1\nNONE,2\n");
+    const table_policy policy{"Schedule", false, true};
+    const auto         loaded = read_csv<std::vector<Schedule>>(input, policy);
+    ASSERT_EQ(loaded.size(), 2u);
+    EXPECT_TRUE(loaded.front().initialized);
+    EXPECT_FALSE(loaded.front().payment.rule);
+    ASSERT_TRUE(loaded.back().payment.rule);
+    EXPECT_EQ(*loaded.back().payment.rule, "NONE");
+    std::ostringstream written;
+    write_csv(written, loaded, policy);
+    EXPECT_EQ(written.str(), "Frequency,Rule\n1,\n2,NONE\n");
+    for (const auto* bad : {"Frequency,Rule,Extra\n1,,x\n", "Frequency\n1\n", "Frequency,Rule\n"})
+    {
+        std::istringstream in(bad);
+        EXPECT_THROW(read_csv<std::vector<Schedule>>(in, policy), table_error);
+    }
+}
+TEST(TypedFiles, RawTablesAndNamedFields)
+{
+    using namespace serialization;
+    std::istringstream input("Frequency,Rule\n1,\n2,\"\"\n");
+    const auto         table = read_csv<adapters::delimited_table>(input);
+    std::ostringstream output;
+    write_csv(output, table);
+    EXPECT_EQ(output.str(), input.str());
+    EXPECT_THROW(
+        write_csv_rows<Schedule>({}, {{{"Frequency", "1"}, {"Bad", "2"}}}, true), table_error);
+    std::ostringstream empty;
+    EXPECT_THROW(write_csv(empty, std::vector<Schedule>{}, {"Schedule", false, true}), table_error);
+    EXPECT_TRUE(empty.str().empty());
+}
+
+TEST(TypedFiles, EveryFormatRoundTripsRecords)
+{
+    using namespace serialization;
+    const auto value = trades();
+    using Records    = std::vector<Trade>;
+    {
+        std::stringstream stream;
+        write_csv(stream, value);
+        EXPECT_EQ(read_csv<Records>(stream), value);
+    }
+    {
+        std::stringstream stream;
+        write_tsv(stream, value);
+        EXPECT_EQ(read_tsv<Records>(stream), value);
+    }
+    {
+        std::stringstream stream;
+        write_json(stream, value);
+        EXPECT_EQ(read_json<Records>(stream), value);
+    }
+    {
+        std::stringstream stream;
+        write_xml(stream, value);
+        EXPECT_EQ(read_xml<Records>(stream), value);
+    }
+    {
+        std::stringstream stream;
+        write_binary(stream, value);
+        EXPECT_EQ(read_binary<Records>(stream), value);
+    }
+    std::stringstream binary;
+    write_binary(binary, value);
+    binary << "garbage";
+    EXPECT_THROW(read_binary<Records>(binary), serialization_error);
+    EXPECT_THROW(read_csv<Records>(std::filesystem::path{}), serialization_error);
+    std::istringstream malformed("<value/><value/>");
+    EXPECT_THROW(read_xml<Records>(malformed), serialization_error);
+}
+}  // namespace

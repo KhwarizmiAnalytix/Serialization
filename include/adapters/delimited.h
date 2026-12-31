@@ -828,3 +828,224 @@ template <> struct archive_traits<adapters::delimited_reader>
     }
 };
 }  // namespace serialization
+
+#include "core/file.h"
+namespace serialization
+{
+struct table_policy
+{
+    std::string_view name{};
+    bool             required_cells  = false;
+    bool             require_records = false;
+};
+
+template <class T> inline constexpr table_policy csv_policy{};
+namespace file_detail
+{
+template <class T> struct record_of
+{
+    using type = T;
+};
+template <class T, class Allocator> struct record_of<std::vector<T, Allocator>>
+{
+    using type = T;
+};
+template <class T> using row_type = typename record_of<T>::type;
+}  // namespace file_detail
+
+template <class T> std::vector<std::string> column_names()
+{
+    std::vector<std::string> names;
+    std::apply(
+        [&](const auto&... f)
+        {
+            auto add = [&](const auto& descriptor)
+            {
+                if constexpr (std::remove_cvref_t<decltype(descriptor)>::has_member)
+                {
+                    const auto name = descriptor.name();
+                    file_detail::require(
+                        !name.empty() && name.front() != '$' &&
+                            name.find('.') == std::string_view::npos &&
+                            std::find(names.begin(), names.end(), name) == names.end(),
+                        "Invalid or duplicate column " + std::string(name));
+                    names.emplace_back(name);
+                }
+            };
+            (add(f), ...);
+        },
+        macro_metadata::properties<T>());
+    return names;
+}
+
+class table_error : public std::runtime_error
+{
+public:
+    using std::runtime_error::runtime_error;
+};
+
+inline void validate_table(const adapters::delimited_table& table,
+    const std::vector<std::string>&                         names,
+    table_policy                                            policy)
+{
+    const auto fail = [&](std::string reason)
+    { throw table_error(std::string(policy.name) + ": " + reason); };
+    for (const auto& name : table.columns)
+        if (std::find(names.begin(), names.end(), name) == names.end())
+            fail("Unknown column " + name);
+    for (const auto& name : names)
+        if (std::find(table.columns.begin(), table.columns.end(), name) == table.columns.end())
+            fail("Missing column " + name);
+    if (policy.require_records && table.rows.empty())
+        fail("No records");
+    if (policy.required_cells)
+        for (std::size_t row = 0; row < table.rows.size(); ++row)
+            for (std::size_t col = 0; col < table.columns.size(); ++col)
+            {
+                const auto& cells = table.rows[row];
+                if (col >= cells.size() || !cells[col] || cells[col]->empty())
+                    fail("Missing " + table.columns[col] + " in record " + std::to_string(row + 1));
+            }
+}
+
+template <class T>
+T read_table(const adapters::delimited_table& table,
+    table_policy                              policy = csv_policy<file_detail::row_type<T>>)
+{
+    using Row = file_detail::row_type<T>;
+    if constexpr (HasMetadata<macro_metadata, Row>)
+    {
+        if (!policy.name.empty())
+            validate_table(table, column_names<Row>(), policy);
+    }
+    else
+        file_detail::require(policy.name.empty(), "Exact columns require record metadata");
+    adapters::delimited_reader reader(table);
+    return file_detail::decode<T>(reader);
+}
+template <class T>
+T read_table(std::istream&     in,
+    adapters::delimited_format format,
+    table_policy               policy = csv_policy<file_detail::row_type<T>>)
+{
+    if constexpr (std::same_as<T, adapters::delimited_table>)
+        return adapters::read_delimited(in, format);
+    else
+        return read_table<T>(adapters::read_delimited(in, format), policy);
+}
+template <class T>
+void write_table(std::ostream& out,
+    const T&                   value,
+    adapters::delimited_format format,
+    table_policy               policy = csv_policy<file_detail::row_type<T>>)
+{
+    if constexpr (std::same_as<T, adapters::delimited_table>)
+        adapters::write_delimited(out, value, format);
+    else
+    {
+        adapters::delimited_table  table;
+        adapters::delimited_writer writer(table);
+        serializer{}.save(writer, value);
+        using Row = file_detail::row_type<T>;
+        if constexpr (HasMetadata<macro_metadata, Row>)
+        {
+            if (!policy.name.empty())
+            {
+                const auto names = column_names<Row>();
+                if (table.rows.empty())
+                    table.columns = names;
+                validate_table(table, names, policy);
+            }
+        }
+        else
+            file_detail::require(policy.name.empty(), "Exact columns require record metadata");
+        adapters::write_delimited(out, table, format);
+    }
+}
+
+template <class T> T parse_scalar(std::string_view text)
+{
+    return adapter_detail::parse_delimited_number<T>(text);
+}
+
+template <class T>
+T read_csv(std::istream& input, table_policy policy = csv_policy<file_detail::row_type<T>>)
+{
+    return read_table<T>(input, adapters::delimited_format::csv, policy);
+}
+template <class T>
+void write_csv(std::ostream& output,
+    const T&                 value,
+    table_policy             policy = csv_policy<file_detail::row_type<T>>)
+{
+    write_table(output, value, adapters::delimited_format::csv, policy);
+}
+
+template <class T>
+T read_csv(
+    const std::filesystem::path& path, table_policy policy = csv_policy<file_detail::row_type<T>>)
+{
+    return file_detail::from_path(path, [&](std::istream& in) { return read_csv<T>(in, policy); });
+}
+template <class T>
+void write_csv(const std::filesystem::path& path,
+    const T&                                value,
+    table_policy                            policy = csv_policy<file_detail::row_type<T>>)
+{
+    file_detail::to_path(path, [&](std::ostream& out) { write_csv(out, value, policy); });
+}
+/// Export named source fields in metadata order, before domain references are available.
+template <class Row>
+bool write_csv_rows(const std::filesystem::path&           path,
+    const std::vector<std::map<std::string, std::string>>& records,
+    bool                                                   check = false)
+{
+    adapters::delimited_table table{column_names<Row>(), {}};
+    for (const auto& record : records)
+    {
+        if (record.size() != table.columns.size())
+            throw table_error("Incorrect number of fields");
+        auto& cells = table.rows.emplace_back();
+        for (const auto& name : table.columns)
+        {
+            const auto field = record.find(name);
+            if (field == record.end())
+                throw table_error("Missing column " + name);
+            cells.emplace_back(field->second);
+        }
+    }
+    validate_table(table, table.columns, csv_policy<Row>);
+    if (check)
+        return file_matches(path, [&](auto& out) { write_csv(out, table); });
+    write_csv(path, table);
+    return true;
+}
+
+template <class T>
+T read_tsv(std::istream& input, table_policy policy = csv_policy<file_detail::row_type<T>>)
+{
+    return read_table<T>(input, adapters::delimited_format::tsv, policy);
+}
+template <class T>
+void write_tsv(std::ostream& output,
+    const T&                 value,
+    table_policy             policy = csv_policy<file_detail::row_type<T>>)
+{
+    write_table(output, value, adapters::delimited_format::tsv, policy);
+}
+
+template <class T>
+T read_tsv(
+    const std::filesystem::path& path, table_policy policy = csv_policy<file_detail::row_type<T>>)
+{
+    return file_detail::from_path(path, [&](std::istream& in) { return read_tsv<T>(in, policy); });
+}
+template <class T>
+void write_tsv(const std::filesystem::path& path,
+    const T&                                value,
+    table_policy                            policy = csv_policy<file_detail::row_type<T>>)
+{
+    file_detail::to_path(path, [&](std::ostream& out) { write_tsv(out, value, policy); });
+}
+
+}  // namespace serialization

@@ -198,3 +198,46 @@ template <> struct archive_traits<adapters::json_reader>
     }
 };
 }  // namespace serialization
+
+#include "core/file.h"
+namespace serialization
+{
+template <class T> T read_json(std::istream& in)
+{
+    file_detail::require(bool(in), "Cannot read JSON stream");
+    try
+    {
+        const auto            doc = adapters::json::parse(in);
+        adapters::json_reader reader{doc};
+        return file_detail::decode<T>(reader);
+    }
+    catch (const adapters::json::exception& e)
+    {
+        throw serialization_error(error_code::invalid_value, e.what());
+    }
+}
+template <class T> void write_json(std::ostream& out, const T& value)
+{
+    adapters::json        doc;
+    adapters::json_writer writer{doc};
+    serializer{}.save(writer, value);
+    try
+    {
+        out << doc.dump();
+    }
+    catch (const adapters::json::exception& e)
+    {
+        throw serialization_error(error_code::invalid_value, e.what());
+    }
+    file_detail::require(bool(out), "Cannot write JSON stream");
+}
+template <class T> T read_json(const std::filesystem::path& path)
+{
+    return file_detail::from_path(path, [&](std::istream& in) { return read_json<T>(in); });
+}
+template <class T> void write_json(const std::filesystem::path& path, const T& value)
+{
+    file_detail::to_path(path, [&](std::ostream& out) { write_json(out, value); });
+}
+
+}  // namespace serialization

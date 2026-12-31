@@ -204,26 +204,32 @@ document type declarations (DTD) and more than 256 nested elements.
 
 ### CSV and TSV files
 
-`write_delimited` and `read_delimited` convert a `delimited_table` to and from a
-stream; the format argument only selects the delimiter:
+Include `adapters/delimited.h`. The typed functions accept a stream or a filesystem path.
+A vector reads one object per row. A single record reads one row. Both use the same
+field metadata and initialization hooks as the JSON, XML and binary adapters.
 
 ```cpp
-using namespace serialization::adapters;
-
-std::vector<Trade> trades = /* ... */;
-
-delimited_table  table;
-delimited_writer writer(table);
-codec.save(writer, trades);
-std::ofstream out("trades.csv", std::ios::binary);
-write_delimited(out, table, delimited_format::csv);   // or delimited_format::tsv
-out.close();
-
-std::ifstream    in("trades.csv", std::ios::binary);
-const auto       loaded = read_delimited(in, delimited_format::csv);
-delimited_reader reader(loaded);                      // `loaded` must outlive the reader
-codec.load(reader, trades);
+auto trades = serialization::read_csv<std::vector<Trade>>("trades.csv");
+serialization::write_tsv("trades.tsv", trades);
+serialization::write_json("trades.json", trades); // include adapters/json.h
 ```
+
+For the other formats include the matching adapter header and use
+`read_json<T>`, `read_xml<T>` or `read_binary<T>` and the corresponding writer.
+To keep a flat external column for a nested member, declare
+`serialization::field<&Trade::leg, &Leg::currency>("Currency")` in the record's
+properties. A second argument can supply a codec with `wire_type`, `encode` and
+`decode`. The mapping applies across formats. Without this projection, nested
+fields use dotted paths as in the example below.
+
+For flat schemas, specialize `serialization::csv_policy<Row>` with
+`table_policy{"Row", true, true}` for exact headers, required cells and at least
+one record. Both CSV and TSV honor this policy. Records may define
+`validate_before_save() const` to check invariants before writing.
+`read_csv<serialization::adapters::delimited_table>` reads a raw report.
+`write_csv_rows<Row>` orders named source fields by metadata without resolving
+domain references. Its optional check argument compares exact bytes without
+changing the destination.
 
 ```csv
 id,note,leg.currency,leg.spread,fixings.0,fixings.1

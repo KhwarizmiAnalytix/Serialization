@@ -274,3 +274,35 @@ template <> struct archive_traits<adapters::binary_reader>
     }
 };
 }  // namespace serialization
+
+#include "core/file.h"
+namespace serialization
+{
+template <class T> T read_binary(std::istream& in)
+{
+    file_detail::require(bool(in), "Cannot read binary stream");
+    const std::string       bytes{std::istreambuf_iterator<char>(in), {}};
+    adapters::binary_reader reader(std::as_bytes(std::span(bytes)));
+    auto                    value = file_detail::decode<T>(reader);
+    file_detail::require(reader.empty(), "Trailing bytes after binary record");
+    return value;
+}
+template <class T> void write_binary(std::ostream& out, const T& value)
+{
+    std::vector<std::byte>  bytes;
+    adapters::binary_writer writer(bytes);
+    serializer{}.save(writer, value);
+    out.write(
+        reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    file_detail::require(bool(out), "Cannot write binary stream");
+}
+template <class T> T read_binary(const std::filesystem::path& path)
+{
+    return file_detail::from_path(path, [&](std::istream& in) { return read_binary<T>(in); });
+}
+template <class T> void write_binary(const std::filesystem::path& path, const T& value)
+{
+    file_detail::to_path(path, [&](std::ostream& out) { write_binary(out, value); });
+}
+
+}  // namespace serialization

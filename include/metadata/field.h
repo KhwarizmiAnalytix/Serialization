@@ -15,6 +15,7 @@ limitations under the License.
 
 #pragma once
 
+#include <optional>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -83,4 +84,53 @@ template <typename Class> constexpr auto reflection_no_member(std::string_view n
 {
     return reflection_empty<Class>{name};
 }
+
+// A path follows member pointers without requiring an intermediate record or copy.
+template <auto... Members> struct member_path
+{
+    static constexpr bool                     has_member = true;
+    std::string_view                          label;
+    constexpr auto                            name() const { return label; }
+    template <class T> static decltype(auto)  get(T& value) { return (value.*....*Members); }
+    template <class C, class A, class T> void save(C& ctx, A& a, const T& value) const
+    {
+        ctx.save(a, get(value));
+    }
+    template <class C, class A, class T> void load(C& ctx, A& a, T& value) const
+    {
+        ctx.load(a, get(value));
+    }
+};
+
+template <auto... Members> constexpr auto field(std::string_view name)
+{
+    return member_path<Members...>{name};
+}
+
+// Project a typed member through an explicitly selected wire representation.
+template <class Path, class Codec> struct mapped_member : Path
+{
+    Codec                                     codec;
+    template <class C, class A, class T> void save(C& ctx, A& a, const T& value) const
+    {
+        ctx.save(a, codec.encode(Path::get(value)));
+    }
+    template <class C, class A, class T> void load(C& ctx, A& a, T& value) const
+    {
+        typename Codec::wire_type wire{};
+        ctx.load(a, wire);
+        Path::get(value) = codec.decode(std::move(wire));
+    }
+};
+template <auto... Members, class Codec> constexpr auto field(std::string_view name, Codec codec)
+{
+    return mapped_member<member_path<Members...>, Codec>{{name}, codec};
+}
+
+template <class T> struct nullable
+{
+    using wire_type = std::optional<T>;
+    wire_type encode(const T& value) const { return value ? wire_type(value) : std::nullopt; }
+    T         decode(wire_type value) const { return value.value_or(T{}); }
+};
 }  // namespace serialization

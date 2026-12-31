@@ -190,6 +190,7 @@ private:
 
     template <class T> void save_record(A& a, const T& value)
     {
+        access::serializer::validate_before_save(value);
         object_header header{
             std::string(record_info<T>::type_id), record_info<T>::version, field_count<T>()};
         archive_traits<A>::write_object(a,
@@ -210,7 +211,15 @@ private:
                                     {
                                         archive_traits<A>::write_field(object,
                                             key,
-                                            [&](A& child) { save(child, value.*f.member()); });
+                                            [&](A& child)
+                                            {
+                                                if constexpr (requires {
+                                                                  f.save(*this, child, value);
+                                                              })
+                                                    f.save(*this, child, value);
+                                                else
+                                                    save(child, value.*f.member());
+                                            });
                                     });
                             }
                         };
@@ -251,7 +260,15 @@ private:
                                     {
                                         const auto presence = archive_traits<A>::read_field(object,
                                             key,
-                                            [&](A& child) { load(child, value.*f.member()); });
+                                            [&](A& child)
+                                            {
+                                                if constexpr (requires {
+                                                                  f.load(*this, child, value);
+                                                              })
+                                                    f.load(*this, child, value);
+                                                else
+                                                    load(child, value.*f.member());
+                                            });
                                         if (presence == field_presence::missing)
                                         {
                                             throw serialization_error(error_code::missing_field,

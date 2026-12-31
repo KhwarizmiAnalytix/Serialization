@@ -416,3 +416,39 @@ template <> struct archive_traits<adapters::xml_reader>
     }
 };
 }  // namespace serialization
+
+#include "core/file.h"
+namespace serialization
+{
+template <class T> T read_xml(std::istream& in)
+{
+    file_detail::require(bool(in), "Cannot read XML stream");
+    pugi::xml_document doc;
+    const auto         parsed = doc.load(in,
+        (pugi::parse_default & ~pugi::parse_eol) | pugi::parse_doctype | pugi::parse_fragment,
+        pugi::encoding_utf8);
+    const auto         root   = doc.first_child();
+    file_detail::require(parsed && root.type() == pugi::node_element &&
+                             std::string_view(root.name()) == "value" && !root.next_sibling(),
+        "Expected one serialized XML value");
+    adapters::xml_reader reader{root};
+    return file_detail::decode<T>(reader);
+}
+template <class T> void write_xml(std::ostream& out, const T& value)
+{
+    pugi::xml_document   doc;
+    adapters::xml_writer writer{doc.append_child("value")};
+    serializer{}.save(writer, value);
+    doc.save(out, "", pugi::format_raw | pugi::format_no_declaration, pugi::encoding_utf8);
+    file_detail::require(bool(out), "Cannot write XML stream");
+}
+template <class T> T read_xml(const std::filesystem::path& path)
+{
+    return file_detail::from_path(path, [&](std::istream& in) { return read_xml<T>(in); });
+}
+template <class T> void write_xml(const std::filesystem::path& path, const T& value)
+{
+    file_detail::to_path(path, [&](std::ostream& out) { write_xml(out, value); });
+}
+
+}  // namespace serialization

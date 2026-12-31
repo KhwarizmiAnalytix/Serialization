@@ -131,6 +131,6 @@ template <class T> struct nullable
 {
     using wire_type = std::optional<T>;
     wire_type encode(const T& value) const { return value ? wire_type(value) : std::nullopt; }
-    T         decode(wire_type value) const { return value.value_or(T{}); }
+    T         decode(const wire_type& value) const { return value.value_or(T{}); }
 };
 }  // namespace serialization

@@ -878,34 +878,48 @@ template <class T> std::vector<std::string> column_names()
     return names;
 }
 
-class table_error : public std::runtime_error
-{
-public:
-    using std::runtime_error::runtime_error;
-};
-
 inline void validate_table(const adapters::delimited_table& table,
     const std::vector<std::string>&                         names,
     table_policy                                            policy)
 {
-    const auto fail = [&](std::string reason)
-    { throw table_error(std::string(policy.name) + ": " + reason); };
+    const auto fail = [&](const std::string& reason)
+    {
+        throw serialization_error(
+            error_code::invalid_value, std::string(policy.name) + ": " + reason);
+    };
     for (const auto& name : table.columns)
+    {
         if (std::find(names.begin(), names.end(), name) == names.end())
+        {
             fail("Unknown column " + name);
+        }
+    }
     for (const auto& name : names)
+    {
         if (std::find(table.columns.begin(), table.columns.end(), name) == table.columns.end())
+        {
             fail("Missing column " + name);
+        }
+    }
     if (policy.require_records && table.rows.empty())
+    {
         fail("No records");
+    }
     if (policy.required_cells)
+    {
+        const auto missing = [](const auto& cell) { return !cell || cell->empty(); };
         for (std::size_t row = 0; row < table.rows.size(); ++row)
+        {
             for (std::size_t col = 0; col < table.columns.size(); ++col)
             {
                 const auto& cells = table.rows[row];
-                if (col >= cells.size() || !cells[col] || cells[col]->empty())
+                if (col >= cells.size() || missing(cells[col]))
+                {
                     fail("Missing " + table.columns[col] + " in record " + std::to_string(row + 1));
+                }
             }
+        }
+    }
 }
 
 template <class T>
@@ -916,10 +930,14 @@ T read_table(const adapters::delimited_table& table,
     if constexpr (HasMetadata<macro_metadata, Row>)
     {
         if (!policy.name.empty())
+        {
             validate_table(table, column_names<Row>(), policy);
+        }
     }
     else
+    {
         file_detail::require(policy.name.empty(), "Exact columns require record metadata");
+    }
     adapters::delimited_reader reader(table);
     return file_detail::decode<T>(reader);
 }
@@ -929,9 +947,13 @@ T read_table(std::istream&     in,
     table_policy               policy = csv_policy<file_detail::row_type<T>>)
 {
     if constexpr (std::same_as<T, adapters::delimited_table>)
+    {
         return adapters::read_delimited(in, format);
+    }
     else
+    {
         return read_table<T>(adapters::read_delimited(in, format), policy);
+    }
 }
 template <class T>
 void write_table(std::ostream& out,
@@ -940,7 +962,9 @@ void write_table(std::ostream& out,
     table_policy               policy = csv_policy<file_detail::row_type<T>>)
 {
     if constexpr (std::same_as<T, adapters::delimited_table>)
+    {
         adapters::write_delimited(out, value, format);
+    }
     else
     {
         adapters::delimited_table  table;
@@ -953,12 +977,16 @@ void write_table(std::ostream& out,
             {
                 const auto names = column_names<Row>();
                 if (table.rows.empty())
+                {
                     table.columns = names;
+                }
                 validate_table(table, names, policy);
             }
         }
         else
+        {
             file_detail::require(policy.name.empty(), "Exact columns require record metadata");
+        }
         adapters::write_delimited(out, table, format);
     }
 }
@@ -987,6 +1015,32 @@ T read_csv(
 {
     return file_detail::from_path(path, [&](std::istream& in) { return read_csv<T>(in, policy); });
 }
+/// Select records by a named field before decoding their other fields.
+/// A missing key is malformed even when the record would otherwise be skipped.
+template <class T, class Predicate>
+T read_csv(const std::filesystem::path& path, std::string_view column, Predicate keep)
+{
+    auto       table = read_csv<adapters::delimited_table>(path);
+    const auto found = std::ranges::find(table.columns, column);
+    if (found == table.columns.end())
+    {
+        throw serialization_error(
+            error_code::missing_field, "Missing column " + std::string(column));
+    }
+    const auto pos = static_cast<std::size_t>(found - table.columns.begin());
+    std::erase_if(table.rows,
+        [&](const auto& cells)
+        {
+            if (pos >= cells.size() || !cells[pos].has_value() || cells[pos].value().empty())
+            {
+                throw serialization_error(
+                    error_code::missing_field, "Missing " + std::string(column));
+            }
+            return !keep(cells[pos].value());
+        });
+    return read_table<T>(table);
+}
+
 template <class T>
 void write_csv(const std::filesystem::path& path,
     const T&                                value,
@@ -1004,19 +1058,25 @@ bool write_csv_rows(const std::filesystem::path&           path,
     for (const auto& record : records)
     {
         if (record.size() != table.columns.size())
-            throw table_error("Incorrect number of fields");
+        {
+            throw serialization_error(error_code::invalid_value, "Incorrect number of fields");
+        }
         auto& cells = table.rows.emplace_back();
         for (const auto& name : table.columns)
         {
             const auto field = record.find(name);
             if (field == record.end())
-                throw table_error("Missing column " + name);
+            {
+                throw serialization_error(error_code::invalid_value, "Missing column " + name);
+            }
             cells.emplace_back(field->second);
         }
     }
     validate_table(table, table.columns, csv_policy<Row>);
     if (check)
+    {
         return file_matches(path, [&](auto& out) { write_csv(out, table); });
+    }
     write_csv(path, table);
     return true;
 }

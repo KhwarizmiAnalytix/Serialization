@@ -98,7 +98,7 @@ public:
     {
         const auto old_size = path_.size();
         path_ += component;
-        const auto* outer_path     = std::exchange(error_detail::current_path, &path_);
+        const auto*          outer_path = std::exchange(error_detail::current_path, &path_);
         core_detail::on_exit restore{[&]() noexcept
             {
                 error_detail::current_path = outer_path;
@@ -207,9 +207,13 @@ private:
                                                 if constexpr (requires {
                                                                   f.save(*this, child, value);
                                                               })
+                                                {
                                                     f.save(*this, child, value);
+                                                }
                                                 else
+                                                {
                                                     save(child, value.*f.member());
+                                                }
                                             });
                                     });
                             }
@@ -256,9 +260,13 @@ private:
                                                 if constexpr (requires {
                                                                   f.load(*this, child, value);
                                                               })
+                                                {
                                                     f.load(*this, child, value);
+                                                }
                                                 else
+                                                {
                                                     load(child, value.*f.member());
+                                                }
                                             });
                                         if (presence == field_presence::missing)
                                         {

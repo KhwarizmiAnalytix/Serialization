@@ -15,7 +15,9 @@ namespace serialization::file_detail
 inline void require(bool ok, const std::string& message)
 {
     if (!ok)
+    {
         throw serialization_error(error_code::invalid_value, message);
+    }
 }
 
 template <class T, class Reader> T decode(Reader& reader)
@@ -55,7 +57,9 @@ namespace serialization
 template <class Encode> bool file_matches(const std::filesystem::path& path, Encode encode)
 {
     if (!std::filesystem::exists(path))
+    {
         return false;
+    }
     std::ostringstream data(std::ios::binary);
     encode(data);
     file_detail::require(data.good(), "Cannot serialize " + path.string());

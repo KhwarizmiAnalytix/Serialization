@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2024 XSigma
 // SPDX-License-Identifier: MIT
 
-#include <map>
 #include <gmock/gmock.h>
+#include <map>
 #include <optional>
 #include <utility>
 #include <variant>
@@ -267,9 +267,28 @@ TEST(TypedFiles, FlatMemberPathsAndStrictColumns)
     for (const auto* bad : {"Frequency,Rule,Extra\n1,,x\n", "Frequency\n1\n", "Frequency,Rule\n"})
     {
         std::istringstream in(bad);
-        EXPECT_THROW(read_csv<std::vector<Schedule>>(in, policy), table_error);
+        EXPECT_THROW(
+            read_csv<std::vector<Schedule>>(in, policy), serialization::serialization_error);
     }
 }
+TEST(TypedFiles, FiltersBeforeDecodingOtherColumns)
+{
+    using namespace serialization;
+    using Rows                       = std::vector<Schedule>;
+    const std::filesystem::path path = "filtered-schedules.csv";
+    std::istringstream          input("Frequency,Rule\ninvalid,other\n2,wanted\n");
+    write_csv(path, read_csv<adapters::delimited_table>(input));
+    const auto wanted = [](std::string_view key) { return key == "wanted"; };
+    const auto rows   = read_csv<Rows>(path, "Rule", wanted);
+    ASSERT_EQ(rows.size(), 1u);
+    EXPECT_EQ(rows.front().payment.frequency, 2);
+    EXPECT_THROW(read_csv<Rows>(path, "Unknown", wanted), serialization::serialization_error);
+    std::istringstream missing("Frequency,Rule\n1,\n");
+    write_csv(path, read_csv<adapters::delimited_table>(missing));
+    EXPECT_THROW(read_csv<Rows>(path, "Rule", wanted), serialization::serialization_error);
+    std::filesystem::remove(path);
+}
+
 TEST(TypedFiles, RawTablesAndNamedFields)
 {
     using namespace serialization;
@@ -278,10 +297,11 @@ TEST(TypedFiles, RawTablesAndNamedFields)
     std::ostringstream output;
     write_csv(output, table);
     EXPECT_EQ(output.str(), input.str());
-    EXPECT_THROW(
-        write_csv_rows<Schedule>({}, {{{"Frequency", "1"}, {"Bad", "2"}}}, true), table_error);
+    EXPECT_THROW(write_csv_rows<Schedule>({}, {{{"Frequency", "1"}, {"Bad", "2"}}}, true),
+        serialization::serialization_error);
     std::ostringstream empty;
-    EXPECT_THROW(write_csv(empty, std::vector<Schedule>{}, {"Schedule", false, true}), table_error);
+    EXPECT_THROW(write_csv(empty, std::vector<Schedule>{}, {"Schedule", false, true}),
+        serialization::serialization_error);
     EXPECT_TRUE(empty.str().empty());
 }
 

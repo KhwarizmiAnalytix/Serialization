@@ -52,7 +52,9 @@ struct serializer
     template <class T> static void validate_before_save(const T& obj)
     {
         if constexpr (requires { obj.validate_before_save(); })
+        {
             obj.validate_before_save();
+        }
     }
 
     template <typename T> inline static void initialize(T& obj) { obj.initialize(); }

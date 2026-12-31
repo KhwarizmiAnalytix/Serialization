@@ -214,6 +214,15 @@ serialization::write_tsv("trades.tsv", trades);
 serialization::write_json("trades.json", trades); // include adapters/json.h
 ```
 
+To load only the rows referenced by another record, supply a column and a predicate.
+The reader checks the selection field on every row and decodes the retained rows in file order.
+An unknown column or missing selection value raises `serialization_error`.
+
+```cpp
+auto subset = serialization::read_csv<std::vector<Trade>>(
+    "trades.csv", "id", [](std::string_view id) { return id == "123"; });
+```
+
 For the other formats include the matching adapter header and use
 `read_json<T>`, `read_xml<T>` or `read_binary<T>` and the corresponding writer.
 To keep a flat external column for a nested member, declare

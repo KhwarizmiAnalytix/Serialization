@@ -33,10 +33,9 @@ inline thread_local const std::string* current_path = nullptr;
 class serialization_error : public std::runtime_error
 {
 public:
-    serialization_error(error_code code, std::string message, std::string path = {})
+    serialization_error(error_code code, std::string message, const std::string& path = {})
         : std::runtime_error(located(message, path)), code_(code), message_(std::move(message)),
-          path_(path.empty() && error_detail::current_path ? *error_detail::current_path
-                                                           : std::move(path))
+          path_(path.empty() && error_detail::current_path ? *error_detail::current_path : path)
     {
     }
 

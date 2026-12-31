@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2024 XSigma
 // SPDX-License-Identifier: MIT
 
-#include <iterator>
 #include <gmock/gmock.h>
+#include <iterator>
 #include <string>
 #include <string_view>
 
@@ -21,8 +21,8 @@ void expect_rejected(
     EXPECT_THAT([&] { (void)read_xml(text); },
         testing::Throws<serialization_error>(
             testing::AllOf(testing::Property(&serialization_error::code, code),
-                testing::Property(&serialization_error::message,
-                    testing::HasSubstr(std::string(message))))))
+                testing::Property(
+                    &serialization_error::message, testing::HasSubstr(std::string(message))))))
         << text.substr(0, 80);
 }
 

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2024 XSigma
 // SPDX-License-Identifier: MIT
 
-#include <limits>
 #include <gmock/gmock.h>
+#include <limits>
 
 #include "TestSupport.h"
 #include "version.h"
@@ -185,9 +185,10 @@ TEST(JsonProtocol, ReadsDoNotMutateAndMissingFieldsHavePaths)
     auto                 invalid = test_support::Json::reader(document);
     test_support::Record failed;
     EXPECT_THAT([&] { codec.load(invalid, failed); },
-        testing::Throws<serialization::serialization_error>(testing::AllOf(
-            testing::Property(&serialization::serialization_error::code, serialization::error_code::missing_field),
-            testing::Property(&serialization::serialization_error::path, "$.number_"))));
+        testing::Throws<serialization::serialization_error>(
+            testing::AllOf(testing::Property(&serialization::serialization_error::code,
+                               serialization::error_code::missing_field),
+                testing::Property(&serialization::serialization_error::path, "$.number_"))));
     EXPECT_EQ(failed.initializations(), 0);
     EXPECT_EQ(document.dump(), missing);
 }
@@ -233,9 +234,10 @@ TEST(XmlProtocol, ReadsDoNotMutateAndMissingFieldsHavePaths)
     auto                 invalid = test_support::Xml::reader(document);
     test_support::Record failed;
     EXPECT_THAT([&] { codec.load(invalid, failed); },
-        testing::Throws<serialization::serialization_error>(testing::AllOf(
-            testing::Property(&serialization::serialization_error::code, serialization::error_code::missing_field),
-            testing::Property(&serialization::serialization_error::path, "$.number_"))));
+        testing::Throws<serialization::serialization_error>(
+            testing::AllOf(testing::Property(&serialization::serialization_error::code,
+                               serialization::error_code::missing_field),
+                testing::Property(&serialization::serialization_error::path, "$.number_"))));
     EXPECT_EQ(failed.initializations(), 0);
     std::ostringstream missing_after;
     document.save(missing_after);

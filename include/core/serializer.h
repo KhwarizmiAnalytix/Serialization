@@ -98,25 +98,16 @@ public:
     {
         const auto old_size = path_.size();
         path_ += component;
+        const auto* outer_path     = std::exchange(error_detail::current_path, &path_);
         core_detail::on_exit restore{[&]() noexcept
             {
+                error_detail::current_path = outer_path;
                 while (path_.size() > old_size)
                 {
                     path_.pop_back();
                 }
             }};
-        try
-        {
-            return std::forward<F>(f)();
-        }
-        catch (const serialization_error& e)
-        {
-            if (e.path().empty())
-            {
-                throw serialization_error(e.code(), e.message(), path_);
-            }
-            throw;
-        }
+        return std::forward<F>(f)();
     }
 
     template <class F> void with_pointer(const void* address, F&& f)

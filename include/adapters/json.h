@@ -205,30 +205,17 @@ namespace serialization
 template <class T> T read_json(std::istream& in)
 {
     file_detail::require(bool(in), "Cannot read JSON stream");
-    try
-    {
-        const auto            doc = adapters::json::parse(in);
-        adapters::json_reader reader{doc};
-        return file_detail::decode<T>(reader);
-    }
-    catch (const adapters::json::exception& e)
-    {
-        throw serialization_error(error_code::invalid_value, e.what());
-    }
+    const auto doc = adapters::json::parse(in, nullptr, false);
+    file_detail::require(!doc.is_discarded(), "Malformed JSON");
+    adapters::json_reader reader{doc};
+    return file_detail::decode<T>(reader);
 }
 template <class T> void write_json(std::ostream& out, const T& value)
 {
     adapters::json        doc;
     adapters::json_writer writer{doc};
     serializer{}.save(writer, value);
-    try
-    {
-        out << doc.dump();
-    }
-    catch (const adapters::json::exception& e)
-    {
-        throw serialization_error(error_code::invalid_value, e.what());
-    }
+    out << doc.dump();
     file_detail::require(bool(out), "Cannot write JSON stream");
 }
 template <class T> T read_json(const std::filesystem::path& path)

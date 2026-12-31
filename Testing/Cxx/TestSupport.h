@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #pragma once
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -78,15 +79,9 @@ template <class Backend, class T> T round_trip(const T& value)
 }
 template <class F> void expect_error(serialization::error_code code, F&& operation)
 {
-    try
-    {
-        operation();
-        FAIL() << "Expected serialization_error";
-    }
-    catch (const serialization::serialization_error& error)
-    {
-        EXPECT_EQ(error.code(), code);
-    }
+    using serialization::serialization_error;
+    EXPECT_THAT(operation,
+        testing::Throws<serialization_error>(testing::Property(&serialization_error::code, code)));
 }
 
 struct Day

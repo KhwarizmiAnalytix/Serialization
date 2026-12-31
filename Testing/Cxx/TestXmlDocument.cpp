@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <iterator>
+#include <gmock/gmock.h>
 #include <string>
 #include <string_view>
 
@@ -16,16 +17,13 @@ using serialization::adapters::xml_element;
 void expect_rejected(
     std::string_view text, std::string_view message, error_code code = error_code::invalid_value)
 {
-    try
-    {
-        (void)read_xml(text);
-        ADD_FAILURE() << "Accepted " << text.substr(0, 80);
-    }
-    catch (const serialization::serialization_error& error)
-    {
-        EXPECT_EQ(error.code(), code);
-        EXPECT_NE(error.message().find(message), std::string::npos) << error.message();
-    }
+    using serialization::serialization_error;
+    EXPECT_THAT([&] { (void)read_xml(text); },
+        testing::Throws<serialization_error>(
+            testing::AllOf(testing::Property(&serialization_error::code, code),
+                testing::Property(&serialization_error::message,
+                    testing::HasSubstr(std::string(message))))))
+        << text.substr(0, 80);
 }
 
 std::string nested(int levels)

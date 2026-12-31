@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <map>
+#include <gmock/gmock.h>
 #include <optional>
 #include <utility>
 #include <variant>
@@ -197,16 +198,10 @@ TEST(DelimitedProtocol, RejectsValuesThatWouldNotReadBack)
 }
 TEST(DelimitedProtocol, CellErrorsHaveCodesAndPaths)
 {
-    try
-    {
-        load<std::vector<test_support::Record>>("number_,text_\n1,a\n2x,b\n");
-        FAIL();
-    }
-    catch (const serialization::serialization_error& error)
-    {
-        EXPECT_EQ(error.code(), error_code::invalid_value);
-        EXPECT_EQ(error.path(), "$[1].number_");
-    }
+    EXPECT_THAT([] { load<std::vector<test_support::Record>>("number_,text_\n1,a\n2x,b\n"); },
+        testing::Throws<serialization::serialization_error>(testing::AllOf(
+            testing::Property(&serialization::serialization_error::code, error_code::invalid_value),
+            testing::Property(&serialization::serialization_error::path, "$[1].number_"))));
     using records = std::vector<test_support::Record>;
     expect_error(error_code::missing_field, [] { load<records>("number_,text_\n,a\n"); });
     expect_error(error_code::missing_field, [] { load<records>("text_\na\n"); });

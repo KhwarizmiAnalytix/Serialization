@@ -12,6 +12,9 @@ target_link_libraries(
           Serialization::Binary
           Serialization::Delimited
           GTest::gtest_main
+          GTest::gmock
+          GTest::gmock
+          GTest::gmock
 )
 if(SERIALIZATION_ENABLE_CLANGTIDY)
   xsigma_target_clang_tidy(SerializationCxxTests ${SERIALIZATION_ENABLE_FIX})

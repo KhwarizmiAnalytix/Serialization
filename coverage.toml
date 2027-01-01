@@ -15,7 +15,7 @@ min_coverage = 45.0
 # Core/Json/Xml/Binary), so it has no .cpp of its own and produces no library
 # the Clang/LLVM backend could pair with a test binary. CMakeLists.txt adds
 # one small SHARED "Serialization" target (a version() query,
-# include/version.cpp) purely to give this module a real
+# src/version.cpp) purely to give this module a real
 # libSerialization.* under <build>/lib/; SerializationCxxTests itself (built
 # to <build>/bin/) already contains the header-only logic's own coverage
 # mapping, since templates are instantiated directly into it. This mirrors

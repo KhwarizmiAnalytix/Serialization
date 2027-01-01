@@ -79,7 +79,7 @@ set(_serialization_targets SerializationCore)
 # libSerialization.* that coverage-tool's Clang/LLVM backend can pair with
 # SerializationCxxTests (see coverage.toml; it requires a real library file per
 # module and won't instrument a header-only target directly).
-add_library(Serialization SHARED include/version.cpp)
+add_library(Serialization SHARED src/version.cpp)
 add_library(Serialization::Serialization ALIAS Serialization)
 target_link_libraries(Serialization PUBLIC SerializationCore)
 target_compile_definitions(
